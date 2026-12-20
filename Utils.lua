@@ -1425,6 +1425,137 @@ function F.GetGroupType()
     end
 end
 
+function F.IsMiddleAnchor(anchor)
+    return anchor == "TOP" or anchor == "BOTTOM" or anchor == "CENTER"
+end
+
+function F.GetMiddleAnchorOffset(anchor, point, parentW, parentH, clusterW, clusterH)
+    if not F.IsMiddleAnchor(anchor) then
+        return 0, 0
+    end
+
+    local xOff, yOff = 0, 0
+    if strfind(point, "RIGHT") then
+        xOff = (clusterW - parentW) / 2
+    else
+        xOff = (parentW - clusterW) / 2
+    end
+
+    if anchor == "CENTER" then
+        if strfind(point, "^BOTTOM") then
+            yOff = (parentH - clusterH) / 2
+        else
+            yOff = (clusterH - parentH) / 2
+        end
+    end
+
+    return xOff, yOff
+end
+
+function F.GetMainMiddleAnchorOffset(mainLayout, point, clusterW, clusterH)
+    local P = Cell.pixelPerfectFuncs
+    return F.GetMiddleAnchorOffset(
+        mainLayout["anchor"],
+        point,
+        P.Scale(mainLayout["size"][1]),
+        P.Scale(mainLayout["size"][2]),
+        clusterW,
+        clusterH
+    )
+end
+
+function F.GetSeparatedRaidClusterSize(mainLayout, groupCount)
+    local P = Cell.pixelPerfectFuncs
+    local width, height = P.Scale(mainLayout["size"][1]), P.Scale(mainLayout["size"][2])
+    local spacingX, spacingY = P.Scale(mainLayout["spacingX"]), P.Scale(mainLayout["spacingY"])
+    local groupSpacing = P.Scale(mainLayout["groupSpacing"] or 0)
+    local maxColumns = mainLayout["maxColumns"] or 8
+    groupCount = max(groupCount or 1, 1)
+
+    if mainLayout["orientation"] == "vertical" then
+        local cols = min(groupCount, maxColumns)
+        local rows = ceil(groupCount / maxColumns)
+        local groupH = 5 * height + 4 * spacingY
+        local clusterW = cols * width + (cols - 1) * spacingX
+        local clusterH = groupH + (rows - 1) * (groupH + spacingY + groupSpacing)
+        return clusterW, clusterH
+    else
+        local rows = min(groupCount, maxColumns)
+        local cols = ceil(groupCount / maxColumns)
+        local groupW = 5 * width + 4 * spacingX
+        local clusterW = groupW + (cols - 1) * (groupW + spacingX + groupSpacing)
+        local clusterH = rows * height + (rows - 1) * spacingY
+        return clusterW, clusterH
+    end
+end
+
+function F.GetCombinedRaidClusterSize(mainLayout, unitCount)
+    local P = Cell.pixelPerfectFuncs
+    local width, height = P.Scale(mainLayout["size"][1]), P.Scale(mainLayout["size"][2])
+    local spacingX, spacingY = P.Scale(mainLayout["spacingX"]), P.Scale(mainLayout["spacingY"])
+    local maxColumns = mainLayout["maxColumns"] or 8
+    local unitsPerColumn = mainLayout["unitsPerColumn"] or 5
+    unitCount = max(unitCount or 1, 1)
+
+    if mainLayout["orientation"] == "vertical" then
+        local cols = min(maxColumns, ceil(unitCount / unitsPerColumn))
+        local rows = min(unitsPerColumn, unitCount)
+        local clusterW = cols * width + (cols - 1) * spacingX
+        local clusterH = rows * height + (rows - 1) * spacingY
+        return clusterW, clusterH
+    else
+        local rows = min(maxColumns, ceil(unitCount / unitsPerColumn))
+        local cols = min(unitsPerColumn, unitCount)
+        local clusterW = cols * width + (cols - 1) * spacingX
+        local clusterH = rows * height + (rows - 1) * spacingY
+        return clusterW, clusterH
+    end
+end
+
+function F.GetPartyClusterSize(mainLayout)
+    local P = Cell.pixelPerfectFuncs
+    local width, height = P.Scale(mainLayout["size"][1]), P.Scale(mainLayout["size"][2])
+    local spacingX, spacingY = P.Scale(mainLayout["spacingX"]), P.Scale(mainLayout["spacingY"])
+
+    if mainLayout["orientation"] == "vertical" then
+        return width, 5 * height + 4 * spacingY
+    else
+        return 5 * width + 4 * spacingX, height
+    end
+end
+
+function F.GetRepeatingGroupClusterSize(orientation, width, height, spacingX, spacingY, unitCount, unitsPerGroup)
+    local P = Cell.pixelPerfectFuncs
+    width, height = P.Scale(width), P.Scale(height)
+    spacingX, spacingY = P.Scale(spacingX), P.Scale(spacingY)
+    unitCount = max(unitCount or 1, 1)
+    unitsPerGroup = unitsPerGroup or 5
+    local groups = ceil(unitCount / unitsPerGroup)
+
+    if orientation == "vertical" or strfind(orientation or "", "^vertical") then
+        local groupH = unitsPerGroup * height + (unitsPerGroup - 1) * spacingY
+        return groups * width + (groups - 1) * spacingX, groupH
+    else
+        local groupW = unitsPerGroup * width + (unitsPerGroup - 1) * spacingX
+        return groupW, groups * height + (groups - 1) * spacingY
+    end
+end
+
+function F.GetShownRaidUnitCount(layout)
+    if not IsInRaid() then
+        return GetNumGroupMembers() or 1
+    end
+
+    local count = 0
+    for i = 1, GetNumGroupMembers() do
+        local _, _, subgroup = GetRaidRosterInfo(i)
+        if subgroup and layout["groupFilter"] and layout["groupFilter"][subgroup] then
+            count = count + 1
+        end
+    end
+    return max(count, 1)
+end
+
 function F.UnitInGroup(unit, ignorePets)
     if ignorePets then
         return UnitIsUnit(unit, "player") or UnitInParty(unit) or UnitInRaid(unit) or UnitInPartyIsAI(unit)

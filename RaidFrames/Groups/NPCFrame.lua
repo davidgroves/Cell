@@ -64,7 +64,88 @@ dumb:HookScript("OnLeave", function()
     CellTooltip:Hide()
 end)
 
+local function ApplyNPCMiddleAnchorOffset()
+    local layout = Cell.vars.currentLayoutTable
+    if not layout then return end
+
+    local orientation, anchor, spacingX, spacingY, width, height
+    if layout["npc"]["sameArrangementAsMain"] then
+        orientation = layout["main"]["orientation"]
+        anchor = layout["main"]["anchor"]
+        spacingX = layout["main"]["spacingX"]
+        spacingY = layout["main"]["spacingY"]
+    else
+        orientation = layout["npc"]["orientation"]
+        anchor = layout["npc"]["anchor"]
+        spacingX = layout["npc"]["spacingX"]
+        spacingY = layout["npc"]["spacingY"]
+    end
+    if layout["npc"]["sameSizeAsMain"] then
+        width, height = unpack(layout["main"]["size"])
+    else
+        width, height = unpack(layout["npc"]["size"])
+    end
+
+    local point
+    if orientation == "vertical" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
+            point = "BOTTOMLEFT"
+        elseif anchor == "BOTTOMRIGHT" then
+            point = "BOTTOMRIGHT"
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
+            point = "TOPLEFT"
+        elseif anchor == "TOPRIGHT" then
+            point = "TOPRIGHT"
+        end
+    else
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
+            point = "BOTTOMLEFT"
+        elseif anchor == "BOTTOMRIGHT" then
+            point = "BOTTOMRIGHT"
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
+            point = "TOPLEFT"
+        elseif anchor == "TOPRIGHT" then
+            point = "TOPRIGHT"
+        end
+    end
+
+    local xOff, yOff = 0, 0
+    local first
+    local visible = 0
+    for i = 1, 8 do
+        local button = Cell.unitButtons.npc[i]
+        if button and button:IsVisible() then
+            visible = visible + 1
+            if not first then first = button end
+        end
+    end
+
+    if layout["npc"]["separate"] and F.IsMiddleAnchor(anchor) and point then
+        visible = max(visible, 1)
+        local clusterW, clusterH
+        if orientation == "vertical" then
+            clusterW = P.Scale(width)
+            clusterH = visible * P.Scale(height) + (visible - 1) * P.Scale(spacingY)
+        else
+            clusterW = visible * P.Scale(width) + (visible - 1) * P.Scale(spacingX)
+            clusterH = P.Scale(height)
+        end
+        xOff, yOff = F.GetMiddleAnchorOffset(anchor, point, P.Scale(width), P.Scale(height), clusterW, clusterH)
+    end
+
+    npcFrame:SetAttribute("middleXOff", xOff)
+    npcFrame:SetAttribute("middleYOff", yOff)
+    npcFrame:SetAttribute("middlePoint", point)
+
+    if first and (xOff ~= 0 or yOff ~= 0) and not InCombatLockdown() then
+        first:ClearAllPoints()
+        first:SetPoint(point, npcFrame, point, xOff, yOff)
+    end
+end
+
 function npcFrame:UpdateSeparateAnchor()
+    ApplyNPCMiddleAnchorOffset()
+
     local show
     if Cell.vars.currentLayoutTable["npc"]["separate"] then
         for _, b in ipairs(Cell.unitButtons.npc) do
@@ -107,7 +188,14 @@ local pointUpdater = [[
                     button:SetPoint(point, last, anchorPoint, unitSpacing, 0)
                 end
             else
-                button:SetPoint("TOPLEFT", self)
+                local xOff = self:GetAttribute("middleXOff") or 0
+                local yOff = self:GetAttribute("middleYOff") or 0
+                local middlePoint = self:GetAttribute("middlePoint") or point
+                if xOff ~= 0 or yOff ~= 0 then
+                    button:SetPoint(middlePoint, self, middlePoint, xOff, yOff)
+                else
+                    button:SetPoint("TOPLEFT", self)
+                end
             end
             last = button
         end
@@ -434,8 +522,11 @@ local function UpdatePosition()
             elseif anchor == "TOPLEFT" then
                 npcFrame:SetPoint("TOPLEFT", separateAnchor, "BOTTOMLEFT", 0, -4)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "TOPLEFT", 0, 3
-            elseif anchor == "TOP" or anchor == "CENTER" then
+            elseif anchor == "TOP" then
                 npcFrame:SetPoint("TOP", separateAnchor, "BOTTOM", 0, -4)
+                tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
+            elseif anchor == "CENTER" then
+                npcFrame:SetPoint("CENTER", separateAnchor, "CENTER", 0, 0)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
             elseif anchor == "TOPRIGHT" then
                 npcFrame:SetPoint("TOPRIGHT", separateAnchor, "BOTTOMRIGHT", 0, -4)
@@ -459,7 +550,7 @@ local function UpdatePosition()
                 npcFrame:SetPoint("TOP", separateAnchor, "TOPRIGHT", 4, 0)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
             elseif anchor == "CENTER" then
-                npcFrame:SetPoint("LEFT", separateAnchor, "RIGHT", 4, 0)
+                npcFrame:SetPoint("CENTER", separateAnchor, "CENTER", 0, 0)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
             elseif anchor == "TOPRIGHT" then
                 npcFrame:SetPoint("TOPRIGHT", separateAnchor, "TOPLEFT", -4, 0)
@@ -548,7 +639,7 @@ local function NPCFrame_UpdateLayout(layout, which)
         end
     end
 
-    if not which or strfind(which, "arrangement$") or which == "npc" or which == "pet" then
+    if not which or strfind(which, "arrangement$") or strfind(which, "size$") or which == "npc" or which == "pet" then
         local groupType = F.GetGroupType()
         npcFrame:ClearAllPoints()
 
@@ -664,11 +755,12 @@ local function NPCFrame_UpdateLayout(layout, which)
                         button:SetPoint(point, last, anchorPoint, P.Scale(unitSpacing), 0)
                     end
                 else
-                    button:SetPoint("TOPLEFT", npcFrame)
+                    button:SetPoint(point, npcFrame)
                 end
                 last = button
             end
         end
+        ApplyNPCMiddleAnchorOffset()
     end
 
     if not which or strfind(which, "arrangement$") or which == "npc" then

@@ -268,8 +268,11 @@ local function UpdateLayoutPreview()
         elseif selectedLayoutTable["main"]["anchor"] == "TOPLEFT" then
             layoutPreview:SetPoint("TOPLEFT", layoutPreviewAnchor, "BOTTOMLEFT", 0, -4)
             layoutPreviewName:SetPoint("LEFT", layoutPreviewAnchor, "RIGHT", 5, 0)
-        elseif selectedLayoutTable["main"]["anchor"] == "TOP" or selectedLayoutTable["main"]["anchor"] == "CENTER" then
+        elseif selectedLayoutTable["main"]["anchor"] == "TOP" then
             layoutPreview:SetPoint("TOP", layoutPreviewAnchor, "BOTTOM", 0, -4)
+            layoutPreviewName:SetPoint("LEFT", layoutPreviewAnchor, "RIGHT", 5, 0)
+        elseif selectedLayoutTable["main"]["anchor"] == "CENTER" then
+            layoutPreview:SetPoint("CENTER", layoutPreviewAnchor, "CENTER", 0, 0)
             layoutPreviewName:SetPoint("LEFT", layoutPreviewAnchor, "RIGHT", 5, 0)
         elseif selectedLayoutTable["main"]["anchor"] == "TOPRIGHT" then
             layoutPreview:SetPoint("TOPRIGHT", layoutPreviewAnchor, "BOTTOMRIGHT", 0, -4)
@@ -293,7 +296,7 @@ local function UpdateLayoutPreview()
             layoutPreview:SetPoint("TOP", layoutPreviewAnchor, "TOPRIGHT", 4, 0)
             layoutPreviewName:SetPoint("BOTTOMLEFT", layoutPreviewAnchor, "TOPLEFT", 0, 5)
         elseif selectedLayoutTable["main"]["anchor"] == "CENTER" then
-            layoutPreview:SetPoint("LEFT", layoutPreviewAnchor, "RIGHT", 4, 0)
+            layoutPreview:SetPoint("CENTER", layoutPreviewAnchor, "CENTER", 0, 0)
             layoutPreviewName:SetPoint("BOTTOMLEFT", layoutPreviewAnchor, "TOPLEFT", 0, 5)
         elseif selectedLayoutTable["main"]["anchor"] == "TOPRIGHT" then
             layoutPreview:SetPoint("TOPRIGHT", layoutPreviewAnchor, "TOPLEFT", -4, 0)
@@ -325,7 +328,10 @@ local function UpdateLayoutPreview()
         -- show combinedHeader
         layoutPreview.combinedHeader:Show()
         layoutPreview.combinedHeader:ClearAllPoints()
-        layoutPreview.combinedHeader:SetPoint(point)
+        local combinedUnits = selectedLayoutTable["main"]["maxColumns"] * selectedLayoutTable["main"]["unitsPerColumn"]
+        local clusterW, clusterH = F.GetCombinedRaidClusterSize(selectedLayoutTable["main"], combinedUnits)
+        local xOff, yOff = F.GetMainMiddleAnchorOffset(selectedLayoutTable["main"], point, clusterW, clusterH)
+        layoutPreview.combinedHeader:SetPoint(point, xOff, yOff)
 
         local maxColumns = selectedLayoutTable["main"]["maxColumns"]
         local unitsPerColumn = selectedLayoutTable["main"]["unitsPerColumn"]
@@ -411,6 +417,10 @@ local function UpdateLayoutPreview()
             end
         end
 
+        local groupCount = previewMode == 1 and 1 or #shownGroups
+        local clusterW, clusterH = F.GetSeparatedRaidClusterSize(selectedLayoutTable["main"], groupCount)
+        local xOff, yOff = F.GetMainMiddleAnchorOffset(selectedLayoutTable["main"], point, clusterW, clusterH)
+
         for i, group in ipairs(shownGroups) do
             local header = layoutPreview.separatedHeaders[group]
             header:ClearAllPoints()
@@ -429,7 +439,7 @@ local function UpdateLayoutPreview()
                 end
 
                 if i == 1 then
-                    header:SetPoint(point)
+                    header:SetPoint(point, xOff, yOff)
                 else
                     local headersPerRow = selectedLayoutTable["main"]["maxColumns"]
                     local headerCol = i % headersPerRow
@@ -455,7 +465,7 @@ local function UpdateLayoutPreview()
                 end
 
                 if i == 1 then
-                    header:SetPoint(point)
+                    header:SetPoint(point, xOff, yOff)
                 else
                     local headersPerCol = selectedLayoutTable["main"]["maxColumns"]
                     local headerRow = i % headersPerCol
@@ -618,8 +628,11 @@ local function UpdateNPCPreview()
         elseif anchor == "TOPLEFT" then
             npcPreview:SetPoint("TOPLEFT", npcPreviewAnchor, "BOTTOMLEFT", 0, -4)
             npcPreviewName:SetPoint("LEFT", npcPreviewAnchor, "RIGHT", 5, 0)
-        elseif anchor == "TOP" or anchor == "CENTER" then
+        elseif anchor == "TOP" then
             npcPreview:SetPoint("TOP", npcPreviewAnchor, "BOTTOM", 0, -4)
+            npcPreviewName:SetPoint("LEFT", npcPreviewAnchor, "RIGHT", 5, 0)
+        elseif anchor == "CENTER" then
+            npcPreview:SetPoint("CENTER", npcPreviewAnchor, "CENTER", 0, 0)
             npcPreviewName:SetPoint("LEFT", npcPreviewAnchor, "RIGHT", 5, 0)
         elseif anchor == "TOPRIGHT" then
             npcPreview:SetPoint("TOPRIGHT", npcPreviewAnchor, "BOTTOMRIGHT", 0, -4)
@@ -643,7 +656,7 @@ local function UpdateNPCPreview()
             npcPreview:SetPoint("TOP", npcPreviewAnchor, "TOPRIGHT", 4, 0)
             npcPreviewName:SetPoint("BOTTOMLEFT", npcPreviewAnchor, "TOPLEFT", 0, 5)
         elseif anchor == "CENTER" then
-            npcPreview:SetPoint("LEFT", npcPreviewAnchor, "RIGHT", 4, 0)
+            npcPreview:SetPoint("CENTER", npcPreviewAnchor, "CENTER", 0, 0)
             npcPreviewName:SetPoint("BOTTOMLEFT", npcPreviewAnchor, "TOPLEFT", 0, 5)
         elseif anchor == "TOPRIGHT" then
             npcPreview:SetPoint("TOPRIGHT", npcPreviewAnchor, "TOPLEFT", -4, 0)
@@ -689,7 +702,15 @@ local function UpdateNPCPreview()
         end
 
         header:SetSize(P.Scale(width), P.Scale(height) * 5 + abs(P.Scale(unitSpacing)) * 4)
-        header:SetPoint(point)
+        local clusterW, clusterH = F.GetPartyClusterSize({
+            ["size"] = {width, height},
+            ["spacingX"] = spacingX,
+            ["spacingY"] = spacingY,
+            ["orientation"] = orientation,
+            ["anchor"] = anchor,
+        })
+        local xOff, yOff = F.GetMiddleAnchorOffset(anchor, point, P.Scale(width), P.Scale(height), clusterW, clusterH)
+        header:SetPoint(point, xOff, yOff)
 
         for i = 1, 5 do
             P.Size(header[i], width, height)
@@ -719,7 +740,15 @@ local function UpdateNPCPreview()
         end
 
         header:SetSize(P.Scale(width) * 5 + abs(P.Scale(unitSpacing)) * 4, P.Scale(height))
-        header:SetPoint(point)
+        local clusterW, clusterH = F.GetPartyClusterSize({
+            ["size"] = {width, height},
+            ["spacingX"] = spacingX,
+            ["spacingY"] = spacingY,
+            ["orientation"] = orientation,
+            ["anchor"] = anchor,
+        })
+        local xOff, yOff = F.GetMiddleAnchorOffset(anchor, point, P.Scale(width), P.Scale(height), clusterW, clusterH)
+        header:SetPoint(point, xOff, yOff)
 
         for i = 1, 5 do
             P.Size(header[i], width, height)
@@ -884,8 +913,11 @@ local function UpdatePetPreview()
         elseif anchor == "TOPLEFT" then
             petPreview:SetPoint("TOPLEFT", petPreviewAnchor, "BOTTOMLEFT", 0, -4)
             petPreviewName:SetPoint("LEFT", petPreviewAnchor, "RIGHT", 5, 0)
-        elseif anchor == "TOP" or anchor == "CENTER" then
+        elseif anchor == "TOP" then
             petPreview:SetPoint("TOP", petPreviewAnchor, "BOTTOM", 0, -4)
+            petPreviewName:SetPoint("LEFT", petPreviewAnchor, "RIGHT", 5, 0)
+        elseif anchor == "CENTER" then
+            petPreview:SetPoint("CENTER", petPreviewAnchor, "CENTER", 0, 0)
             petPreviewName:SetPoint("LEFT", petPreviewAnchor, "RIGHT", 5, 0)
         elseif anchor == "TOPRIGHT" then
             petPreview:SetPoint("TOPRIGHT", petPreviewAnchor, "BOTTOMRIGHT", 0, -4)
@@ -909,7 +941,7 @@ local function UpdatePetPreview()
             petPreview:SetPoint("TOP", petPreviewAnchor, "TOPRIGHT", 4, 0)
             petPreviewName:SetPoint("BOTTOMLEFT", petPreviewAnchor, "TOPLEFT", 0, 5)
         elseif anchor == "CENTER" then
-            petPreview:SetPoint("LEFT", petPreviewAnchor, "RIGHT", 4, 0)
+            petPreview:SetPoint("CENTER", petPreviewAnchor, "CENTER", 0, 0)
             petPreviewName:SetPoint("BOTTOMLEFT", petPreviewAnchor, "TOPLEFT", 0, 5)
         elseif anchor == "TOPRIGHT" then
             petPreview:SetPoint("TOPRIGHT", petPreviewAnchor, "TOPLEFT", -4, 0)
@@ -959,7 +991,9 @@ local function UpdatePetPreview()
         end
 
         header:SetSize(P.Scale(width) * 4 + abs(P.Scale(unitSpacing)) * 3, P.Scale(height) * 5 + abs(P.Scale(unitSpacing))*4)
-        header:SetPoint(point)
+        local clusterW, clusterH = F.GetRepeatingGroupClusterSize(orientation, width, height, spacingX, spacingY, petNums, 5)
+        local xOff, yOff = F.GetMiddleAnchorOffset(anchor, point, P.Scale(width), P.Scale(height), clusterW, clusterH)
+        header:SetPoint(point, xOff, yOff)
 
         for i = 1, petNums do
             P.Size(header[i], width, height)
@@ -995,7 +1029,9 @@ local function UpdatePetPreview()
             end
 
         header:SetSize(P.Scale(width) * 5 + abs(P.Scale(unitSpacing)) * 4, P.Scale(height) * 4 + abs(P.Scale(unitSpacing)) * 3)
-        header:SetPoint(point)
+        local clusterW, clusterH = F.GetRepeatingGroupClusterSize(orientation, width, height, spacingX, spacingY, petNums, 5)
+        local xOff, yOff = F.GetMiddleAnchorOffset(anchor, point, P.Scale(width), P.Scale(height), clusterW, clusterH)
+        header:SetPoint(point, xOff, yOff)
 
         for i = 1, petNums do
             P.Size(header[i], width, height)
@@ -1176,8 +1212,11 @@ local function UpdateSpotlightPreview()
         elseif anchor == "TOPLEFT" then
             spotlightPreview:SetPoint("TOPLEFT", spotlightPreviewAnchor, "BOTTOMLEFT", 0, -4)
             spotlightPreviewName:SetPoint("LEFT", spotlightPreviewAnchor, "RIGHT", 5, 0)
-        elseif anchor == "TOP" or anchor == "CENTER" then
+        elseif anchor == "TOP" then
             spotlightPreview:SetPoint("TOP", spotlightPreviewAnchor, "BOTTOM", 0, -4)
+            spotlightPreviewName:SetPoint("LEFT", spotlightPreviewAnchor, "RIGHT", 5, 0)
+        elseif anchor == "CENTER" then
+            spotlightPreview:SetPoint("CENTER", spotlightPreviewAnchor, "CENTER", 0, 0)
             spotlightPreviewName:SetPoint("LEFT", spotlightPreviewAnchor, "RIGHT", 5, 0)
         elseif anchor == "TOPRIGHT" then
             spotlightPreview:SetPoint("TOPRIGHT", spotlightPreviewAnchor, "BOTTOMRIGHT", 0, -4)
@@ -1201,7 +1240,7 @@ local function UpdateSpotlightPreview()
             spotlightPreview:SetPoint("TOP", spotlightPreviewAnchor, "TOPRIGHT", 4, 0)
             spotlightPreviewName:SetPoint("BOTTOMLEFT", spotlightPreviewAnchor, "TOPLEFT", 0, 5)
         elseif anchor == "CENTER" then
-            spotlightPreview:SetPoint("LEFT", spotlightPreviewAnchor, "RIGHT", 4, 0)
+            spotlightPreview:SetPoint("CENTER", spotlightPreviewAnchor, "CENTER", 0, 0)
             spotlightPreviewName:SetPoint("BOTTOMLEFT", spotlightPreviewAnchor, "TOPLEFT", 0, 5)
         elseif anchor == "TOPRIGHT" then
             spotlightPreview:SetPoint("TOPRIGHT", spotlightPreviewAnchor, "TOPLEFT", -4, 0)
@@ -1276,7 +1315,9 @@ local function UpdateSpotlightPreview()
     end
 
     P.Size(header, width, height)
-    header:SetPoint(point)
+    local clusterW, clusterH = F.GetRepeatingGroupClusterSize(orientation, width, height, spacingX, spacingY, 15, 5)
+    local xOff, yOff = F.GetMiddleAnchorOffset(anchor, point, P.Scale(width), P.Scale(height), clusterW, clusterH)
+    header:SetPoint(point, xOff, yOff)
 
     for i = 1, 15 do
         P.Size(header[i], width, height)

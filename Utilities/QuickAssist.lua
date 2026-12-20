@@ -917,8 +917,11 @@ local function UpdatePosition()
         elseif anchor == "TOPLEFT" then
             quickAssistFrame:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "TOPLEFT", 0, 3
-        elseif anchor == "TOP" or anchor == "CENTER" then
+        elseif anchor == "TOP" then
             quickAssistFrame:SetPoint("TOP", anchorFrame, "BOTTOM", 0, -4)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
+        elseif anchor == "CENTER" then
+            quickAssistFrame:SetPoint("CENTER", anchorFrame, "CENTER", 0, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
         elseif anchor == "TOPRIGHT" then
             quickAssistFrame:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -4)
@@ -943,7 +946,7 @@ local function UpdatePosition()
             quickAssistFrame:SetPoint("TOP", anchorFrame, "TOPRIGHT", 4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "CENTER" then
-            quickAssistFrame:SetPoint("LEFT", anchorFrame, "RIGHT", 4, 0)
+            quickAssistFrame:SetPoint("CENTER", anchorFrame, "CENTER", 0, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "TOPRIGHT" then
             quickAssistFrame:SetPoint("TOPRIGHT", anchorFrame, "TOPLEFT", -4, 0)

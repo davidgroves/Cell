@@ -272,7 +272,7 @@ local function UpdateHoverFrame()
 
     if CellDB["general"]["menuPosition"] == "top_bottom" then
         top, bottom = anchorFrame, anchorFrame
-        if strfind(anchor, "LEFT$") then
+        if F.IsMiddleAnchor(anchor) or strfind(anchor, "LEFT$") then
             left = anchorFrame
             right = raid:IsShown() and raid or anchorFrame
         else -- RIGHT$
@@ -281,7 +281,7 @@ local function UpdateHoverFrame()
         end
     else -- left_right
         left, right = anchorFrame, anchorFrame
-        if strfind(anchor, "^TOP") then
+        if anchor == "CENTER" or strfind(anchor, "^TOP") then
             top = anchorFrame
             bottom = raid:IsShown() and raid or anchorFrame
         else -- ^BOTTOM
@@ -443,8 +443,13 @@ local function UpdatePosition()
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "TOPLEFT", 0, 3
             -- hoverTop, hoverBottom, hoverLeft, hoverRight = 20, -5, -20, 20
 
-        elseif anchor == "TOP" or anchor == "CENTER" then
+        elseif anchor == "TOP" then
             cellMainFrame:SetPoint("TOP", anchorFrame, "BOTTOM", 0, -4)
+            P.Point(raid, "TOPLEFT", options, "TOPRIGHT", 1, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
+
+        elseif anchor == "CENTER" then
+            cellMainFrame:SetPoint("CENTER", anchorFrame, "CENTER", 0, 0)
             P.Point(raid, "TOPLEFT", options, "TOPRIGHT", 1, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
 
@@ -488,7 +493,7 @@ local function UpdatePosition()
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
 
         elseif anchor == "CENTER" then
-            cellMainFrame:SetPoint("LEFT", anchorFrame, "RIGHT", 4, 0)
+            cellMainFrame:SetPoint("CENTER", anchorFrame, "CENTER", 0, 0)
             P.Point(raid, "TOPLEFT", options, "BOTTOMLEFT", 0, -1)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
 

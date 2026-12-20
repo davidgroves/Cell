@@ -104,7 +104,7 @@ local function PartyFrame_UpdateLayout(layout, which)
     layout = CellDB["layouts"][layout]
 
     -- anchor
-    if not which or which == "main-arrangement" or which == "pet-arrangement" then
+    if not which or which == "main-arrangement" or which == "pet-arrangement" or which == "main-size" then
         local orientation = layout["main"]["orientation"]
         local anchor = layout["main"]["anchor"]
         local spacingX = layout["main"]["spacingX"]
@@ -167,7 +167,9 @@ local function PartyFrame_UpdateLayout(layout, which)
         end
 
         header:ClearAllPoints()
-        header:SetPoint(point)
+        local clusterW, clusterH = F.GetPartyClusterSize(layout["main"])
+        local xOff, yOff = F.GetMainMiddleAnchorOffset(layout["main"], point, clusterW, clusterH)
+        header:SetPoint(point, xOff, yOff)
         header:SetAttribute("point", headerPoint)
 
         --! force update unitbutton's point

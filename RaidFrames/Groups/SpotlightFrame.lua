@@ -774,8 +774,11 @@ local function UpdatePosition()
         elseif anchor == "TOPLEFT" then
             spotlightFrame:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "TOPLEFT", 0, 3
-        elseif anchor == "TOP" or anchor == "CENTER" then
+        elseif anchor == "TOP" then
             spotlightFrame:SetPoint("TOP", anchorFrame, "BOTTOM", 0, -4)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
+        elseif anchor == "CENTER" then
+            spotlightFrame:SetPoint("CENTER", anchorFrame, "CENTER", 0, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
         elseif anchor == "TOPRIGHT" then
             spotlightFrame:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -4)
@@ -800,7 +803,7 @@ local function UpdatePosition()
             spotlightFrame:SetPoint("TOP", anchorFrame, "TOPRIGHT", 4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "CENTER" then
-            spotlightFrame:SetPoint("LEFT", anchorFrame, "RIGHT", 4, 0)
+            spotlightFrame:SetPoint("CENTER", anchorFrame, "CENTER", 0, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "TOPRIGHT" then
             spotlightFrame:SetPoint("TOPRIGHT", anchorFrame, "TOPLEFT", -4, 0)
@@ -858,7 +861,7 @@ local function UpdateLayout(layout, which)
         end
     end
 
-    if not which or strfind(which, "arrangement$") then
+    if not which or strfind(which, "arrangement$") or strfind(which, "size$") then
         local orientation, anchor, spacingX, spacingY
         if layout["spotlight"]["sameArrangementAsMain"] then
             orientation = layout["main"]["orientation"]
@@ -962,7 +965,16 @@ local function UpdateLayout(layout, which)
                     end
                 end
             else
-                f:SetPoint("TOPLEFT", spotlightFrame)
+                if F.IsMiddleAnchor(anchor) then
+                    local sw, sh = spotlightFrame:GetSize()
+                    local bw = layout["spotlight"]["sameSizeAsMain"] and layout["main"]["size"][1] or layout["spotlight"]["size"][1]
+                    local bh = layout["spotlight"]["sameSizeAsMain"] and layout["main"]["size"][2] or layout["spotlight"]["size"][2]
+                    local clusterW, clusterH = F.GetRepeatingGroupClusterSize(orientation, bw, bh, spacingX, spacingY, 15, 5)
+                    local xOff, yOff = F.GetMiddleAnchorOffset(anchor, point, sw, sh, clusterW, clusterH)
+                    f:SetPoint(point, spotlightFrame, point, xOff, yOff)
+                else
+                    f:SetPoint("TOPLEFT", spotlightFrame)
+                end
             end
             last = f
         end

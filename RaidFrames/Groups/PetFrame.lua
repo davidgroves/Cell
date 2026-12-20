@@ -162,8 +162,11 @@ local function UpdatePosition()
         elseif anchor == "TOPLEFT" then
             petFrame:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "TOPLEFT", 0, 3
-        elseif anchor == "TOP" or anchor == "CENTER" then
+        elseif anchor == "TOP" then
             petFrame:SetPoint("TOP", anchorFrame, "BOTTOM", 0, -4)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
+        elseif anchor == "CENTER" then
+            petFrame:SetPoint("CENTER", anchorFrame, "CENTER", 0, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
         elseif anchor == "TOPRIGHT" then
             petFrame:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -4)
@@ -187,7 +190,7 @@ local function UpdatePosition()
             petFrame:SetPoint("TOP", anchorFrame, "TOPRIGHT", 4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "CENTER" then
-            petFrame:SetPoint("LEFT", anchorFrame, "RIGHT", 4, 0)
+            petFrame:SetPoint("CENTER", anchorFrame, "CENTER", 0, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "TOPRIGHT" then
             petFrame:SetPoint("TOPRIGHT", anchorFrame, "TOPLEFT", -4, 0)
@@ -220,6 +223,77 @@ local function UpdateMenu(which)
     end
 end
 Cell.RegisterCallback("UpdateMenu", "PetFrame_UpdateMenu", UpdateMenu)
+
+local function ApplyPetHeaderOffset()
+    local layout = Cell.vars.currentLayoutTable
+    if not layout then return end
+
+    local orientation, anchor, spacingX, spacingY, width, height
+    if layout["pet"]["sameArrangementAsMain"] then
+        orientation = layout["main"]["orientation"]
+        anchor = layout["main"]["anchor"]
+        spacingX = layout["main"]["spacingX"]
+        spacingY = layout["main"]["spacingY"]
+    else
+        orientation = layout["pet"]["orientation"]
+        anchor = layout["pet"]["anchor"]
+        spacingX = layout["pet"]["spacingX"]
+        spacingY = layout["pet"]["spacingY"]
+    end
+    if layout["pet"]["sameSizeAsMain"] then
+        width, height = unpack(layout["main"]["size"])
+    else
+        width, height = unpack(layout["pet"]["size"])
+    end
+
+    local point
+    if orientation == "vertical" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
+            point = "BOTTOMLEFT"
+        elseif anchor == "BOTTOMRIGHT" then
+            point = "BOTTOMRIGHT"
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
+            point = "TOPLEFT"
+        elseif anchor == "TOPRIGHT" then
+            point = "TOPRIGHT"
+        end
+    else
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
+            point = "BOTTOMLEFT"
+        elseif anchor == "BOTTOMRIGHT" then
+            point = "BOTTOMRIGHT"
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
+            point = "TOPLEFT"
+        elseif anchor == "TOPRIGHT" then
+            point = "TOPRIGHT"
+        end
+    end
+
+    local petCount = 0
+    for _, b in ipairs(header) do
+        if b:IsShown() then
+            petCount = petCount + 1
+        end
+    end
+    petCount = max(petCount, 1)
+
+    header:ClearAllPoints()
+    if F.IsMiddleAnchor(anchor) and point then
+        local clusterW, clusterH = F.GetRepeatingGroupClusterSize(orientation, width, height, spacingX, spacingY, petCount, 5)
+        local xOff, yOff = F.GetMiddleAnchorOffset(anchor, point, P.Scale(width), P.Scale(height), clusterW, clusterH)
+        header:SetPoint(point, petFrame, point, xOff, yOff)
+    else
+        header:SetAllPoints(petFrame)
+    end
+end
+
+local petOffsetFrame = CreateFrame("Frame")
+petOffsetFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
+petOffsetFrame:RegisterEvent("UNIT_PET")
+petOffsetFrame:SetScript("OnEvent", function()
+    if InCombatLockdown() then return end
+    C_Timer.After(0, ApplyPetHeaderOffset)
+end)
 
 local function PetFrame_UpdateLayout(layout, which)
     -- visibility
@@ -339,6 +413,10 @@ local function PetFrame_UpdateLayout(layout, which)
         end
         header:SetAttribute("unitsPerColumn", 5)
         header:SetAttribute("maxColumns", 8)
+    end
+
+    if not which or strfind(which, "arrangement$") or strfind(which, "size$") then
+        ApplyPetHeaderOffset()
     end
 
     if not which or strfind(which, "arrangement$") then

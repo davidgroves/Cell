@@ -400,7 +400,7 @@ local function RaidFrame_UpdateLayout(layout, which)
     if layout["main"]["combineGroups"] then
         UpdateHeader(combinedHeader, layout, which)
 
-        if not which or which == "header" or which == "main-arrangement" or which == "rows_columns" or which == "groupSpacing" or which == "unitsPerColumn" then
+        if not which or which == "header" or which == "main-arrangement" or which == "main-size" or which == "rows_columns" or which == "groupSpacing" or which == "unitsPerColumn" then
             combinedHeader:ClearAllPoints()
 
             if layout["main"]["orientation"] == "vertical" then
@@ -425,7 +425,9 @@ local function RaidFrame_UpdateLayout(layout, which)
             end
 
             combinedHeader:SetAttribute("unitsPerColumn", layout["main"]["unitsPerColumn"])
-            combinedHeader:SetPoint(point)
+            local clusterW, clusterH = F.GetCombinedRaidClusterSize(layout["main"], F.GetShownRaidUnitCount(layout))
+            local xOff, yOff = F.GetMainMiddleAnchorOffset(layout["main"], point, clusterW, clusterH)
+            combinedHeader:SetPoint(point, xOff, yOff)
 
             raidFrame:SetAttribute("spacing", groupSpacing)
             raidFrame:SetAttribute("orientation", layout["main"]["orientation"])
@@ -451,7 +453,10 @@ local function RaidFrame_UpdateLayout(layout, which)
         end
 
     else
-        if not which or which == "header" or which == "main-arrangement" or which == "rows_columns" or which == "groupSpacing" or which == "groupFilter" then
+        if not which or which == "header" or which == "main-arrangement" or which == "main-size" or which == "rows_columns" or which == "groupSpacing" or which == "groupFilter" then
+            local clusterW, clusterH = F.GetSeparatedRaidClusterSize(layout["main"], #shownGroups)
+            local xOff, yOff = F.GetMainMiddleAnchorOffset(layout["main"], point, clusterW, clusterH)
+
             for i, group in ipairs(shownGroups) do
                 local header = separatedHeaders[group]
                 header:ClearAllPoints()
@@ -469,7 +474,7 @@ local function RaidFrame_UpdateLayout(layout, which)
                     header:SetAttribute("unitsPerColumn", 5)
 
                     if i == 1 then
-                        header:SetPoint(point)
+                        header:SetPoint(point, xOff, yOff)
                     else
                         local headersPerRow = layout["main"]["maxColumns"]
                         local headerCol = i % headersPerRow
@@ -494,7 +499,7 @@ local function RaidFrame_UpdateLayout(layout, which)
                     header:SetAttribute("unitsPerColumn", 5)
 
                     if i == 1 then
-                        header:SetPoint(point)
+                        header:SetPoint(point, xOff, yOff)
                     else
                         local headersPerCol = layout["main"]["maxColumns"]
                         local headerRow = i % headersPerCol
@@ -563,6 +568,21 @@ local function RaidFrame_UpdateLayout(layout, which)
     end
 end
 Cell.RegisterCallback("UpdateLayout", "RaidFrame_UpdateLayout", RaidFrame_UpdateLayout)
+
+local rosterFrame = CreateFrame("Frame")
+rosterFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
+rosterFrame:SetScript("OnEvent", function()
+    if InCombatLockdown() then return end
+    if Cell.vars.groupType ~= "raid" or Cell.vars.isHidden then return end
+    local layout = Cell.vars.currentLayoutTable
+    if not layout or not layout["main"]["combineGroups"] or not F.IsMiddleAnchor(layout["main"]["anchor"]) then return end
+
+    local point = F.GetRaidFramePoints(layout["main"])
+    local clusterW, clusterH = F.GetCombinedRaidClusterSize(layout["main"], F.GetShownRaidUnitCount(layout))
+    local xOff, yOff = F.GetMainMiddleAnchorOffset(layout["main"], point, clusterW, clusterH)
+    combinedHeader:ClearAllPoints()
+    combinedHeader:SetPoint(point, xOff, yOff)
+end)
 
 -- local function RaidFrame_UpdateVisibility(which)
 --     if not which or which == "raid" then
