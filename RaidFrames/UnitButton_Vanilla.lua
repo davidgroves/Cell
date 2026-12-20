@@ -2279,27 +2279,38 @@ local function CollectHealPredictionSegments(unit, guid)
 
     -- LibHealPredict can return an empty pooled list even while the native
     -- incoming-heal API still sees a cast. Keep Cell's original prediction path.
+    -- If the library listed some heals but missed another caster, fill the gap
+    -- from UnitGetIncomingHeals so other raid healers still show.
     if #healSegmentScratch == 0 then
         AddNativeHealPredictionSegments(unit)
     else
         local nativeMine = UnitGetIncomingHeals(unit, "player") or 0
         local nativeTotal = UnitGetIncomingHeals(unit) or 0
-        if nativeMine > 0 or nativeTotal > 0 then
-            local sawMine, libTotal = false, 0
-            for i = 1, #healSegmentScratch do
-                libTotal = libTotal + (healSegmentScratch[i].amount or 0)
-                if healSegmentScratch[i].isMine then
-                    sawMine = true
-                end
+        local nativeOthers = nativeTotal - nativeMine
+        if nativeOthers < 0 then nativeOthers = 0 end
+
+        local sawMine, libMine, libOthers = false, 0, 0
+        for i = 1, #healSegmentScratch do
+            local amount = healSegmentScratch[i].amount or 0
+            if healSegmentScratch[i].isMine then
+                sawMine = true
+                libMine = libMine + amount
+            else
+                libOthers = libOthers + amount
             end
-            if not sawMine and (nativeMine > 0 or nativeTotal > 0) then
-                if nativeTotal > 0 and (nativeTotal - nativeMine) <= 0 then
-                    for i = 1, #healSegmentScratch do
-                        healSegmentScratch[i].isMine = true
-                    end
-                elseif nativeMine > 0 and libTotal + 1 < nativeTotal then
-                    healSegmentScratch[#healSegmentScratch + 1] = {amount = nativeMine, endTime = GetTime(), isMine = true}
+        end
+
+        if nativeOthers > libOthers + 1 then
+            healSegmentScratch[#healSegmentScratch + 1] = {amount = nativeOthers - libOthers, endTime = 0, isMine = false}
+        end
+
+        if not sawMine and (nativeMine > 0 or nativeTotal > 0) then
+            if nativeTotal > 0 and nativeOthers <= 0 then
+                for i = 1, #healSegmentScratch do
+                    healSegmentScratch[i].isMine = true
                 end
+            elseif nativeMine > 0 and (libMine + libOthers) + 1 < nativeTotal then
+                healSegmentScratch[#healSegmentScratch + 1] = {amount = nativeMine, endTime = GetTime(), isMine = true}
             end
         end
     end
@@ -2499,7 +2510,9 @@ local function GetRemainingHotHealing(unit)
     return total
 end
 
-local function UnitButton_UpdateHealPrediction(self)
+local updatingHealPrediction = false
+
+local function UnitButton_UpdateHealPredictionNow(self)
     if predictionEnabled == nil and CellDB and CellDB["appearance"] then
         predictionEnabled = CellDB["appearance"]["healPrediction"][1]
     end
@@ -2529,6 +2542,18 @@ local function UnitButton_UpdateHealPrediction(self)
     end
 
     DrawHealPredictionSegments(self, segments, hotAmount)
+end
+
+local function UnitButton_UpdateHealPrediction(self)
+    if updatingHealPrediction then
+        return
+    end
+    updatingHealPrediction = true
+    local ok, err = pcall(UnitButton_UpdateHealPredictionNow, self)
+    updatingHealPrediction = false
+    if not ok then
+        error(err)
+    end
 end
 
 UnitButton_UpdateAuras = function(self)
