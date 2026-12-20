@@ -425,12 +425,18 @@ local function UpdatePosition()
             if anchor == "BOTTOMLEFT" then
                 npcFrame:SetPoint("BOTTOMLEFT", separateAnchor, "TOPLEFT", 0, 4)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPLEFT", "BOTTOMLEFT", 0, -3
+            elseif anchor == "BOTTOM" then
+                npcFrame:SetPoint("BOTTOM", separateAnchor, "TOP", 0, 4)
+                tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOP", "BOTTOM", 0, -3
             elseif anchor == "BOTTOMRIGHT" then
                 npcFrame:SetPoint("BOTTOMRIGHT", separateAnchor, "TOPRIGHT", 0, 4)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPRIGHT", "BOTTOMRIGHT", 0, -3
             elseif anchor == "TOPLEFT" then
                 npcFrame:SetPoint("TOPLEFT", separateAnchor, "BOTTOMLEFT", 0, -4)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "TOPLEFT", 0, 3
+            elseif anchor == "TOP" or anchor == "CENTER" then
+                npcFrame:SetPoint("TOP", separateAnchor, "BOTTOM", 0, -4)
+                tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
             elseif anchor == "TOPRIGHT" then
                 npcFrame:SetPoint("TOPRIGHT", separateAnchor, "BOTTOMRIGHT", 0, -4)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMRIGHT", "TOPRIGHT", 0, 3
@@ -440,12 +446,21 @@ local function UpdatePosition()
             if anchor == "BOTTOMLEFT" then
                 npcFrame:SetPoint("BOTTOMLEFT", separateAnchor, "BOTTOMRIGHT", 4, 0)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMRIGHT", "BOTTOMLEFT", -3, 0
+            elseif anchor == "BOTTOM" then
+                npcFrame:SetPoint("BOTTOM", separateAnchor, "BOTTOMRIGHT", 4, 0)
+                tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
             elseif anchor == "BOTTOMRIGHT" then
                 npcFrame:SetPoint("BOTTOMRIGHT", separateAnchor, "BOTTOMLEFT", -4, 0)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "BOTTOMRIGHT", 3, 0
             elseif anchor == "TOPLEFT" then
                 npcFrame:SetPoint("TOPLEFT", separateAnchor, "TOPRIGHT", 4, 0)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPRIGHT", "TOPLEFT", -3, 0
+            elseif anchor == "TOP" then
+                npcFrame:SetPoint("TOP", separateAnchor, "TOPRIGHT", 4, 0)
+                tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
+            elseif anchor == "CENTER" then
+                npcFrame:SetPoint("LEFT", separateAnchor, "RIGHT", 4, 0)
+                tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
             elseif anchor == "TOPRIGHT" then
                 npcFrame:SetPoint("TOPRIGHT", separateAnchor, "TOPLEFT", -4, 0)
                 tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPLEFT", "TOPRIGHT", 3, 0
@@ -552,7 +567,7 @@ local function NPCFrame_UpdateLayout(layout, which)
 
         local point, anchorPoint, groupAnchorPoint, unitSpacing, groupSpacing
         if orientation == "vertical" then
-            if anchor == "BOTTOMLEFT" then
+            if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
                 point, anchorPoint, groupAnchorPoint = "BOTTOMLEFT", "TOPLEFT", "BOTTOMRIGHT"
                 unitSpacing = spacingY
                 groupSpacing = spacingX
@@ -560,7 +575,7 @@ local function NPCFrame_UpdateLayout(layout, which)
                 point, anchorPoint, groupAnchorPoint = "BOTTOMRIGHT", "TOPRIGHT", "BOTTOMLEFT"
                 unitSpacing = spacingY
                 groupSpacing = -spacingX
-            elseif anchor == "TOPLEFT" then
+            elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
                 point, anchorPoint, groupAnchorPoint = "TOPLEFT", "BOTTOMLEFT", "TOPRIGHT"
                 unitSpacing = -spacingY
                 groupSpacing = spacingX
@@ -587,7 +602,7 @@ local function NPCFrame_UpdateLayout(layout, which)
                 end
             end
         else
-            if anchor == "BOTTOMLEFT" then
+            if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
                 point, anchorPoint, groupAnchorPoint = "BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT"
                 unitSpacing = spacingX
                 groupSpacing = spacingY
@@ -595,7 +610,7 @@ local function NPCFrame_UpdateLayout(layout, which)
                 point, anchorPoint, groupAnchorPoint = "BOTTOMRIGHT", "BOTTOMLEFT", "TOPRIGHT"
                 unitSpacing = -spacingX
                 groupSpacing = spacingY
-            elseif anchor == "TOPLEFT" then
+            elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
                 point, anchorPoint, groupAnchorPoint = "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT"
                 unitSpacing = spacingX
                 groupSpacing = -spacingY

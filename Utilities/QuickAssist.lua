@@ -908,12 +908,18 @@ local function UpdatePosition()
         if anchor == "BOTTOMLEFT" then
             quickAssistFrame:SetPoint("BOTTOMLEFT", anchorFrame, "TOPLEFT", 0, 4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPLEFT", "BOTTOMLEFT", 0, -3
+        elseif anchor == "BOTTOM" then
+            quickAssistFrame:SetPoint("BOTTOM", anchorFrame, "TOP", 0, 4)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOP", "BOTTOM", 0, -3
         elseif anchor == "BOTTOMRIGHT" then
             quickAssistFrame:SetPoint("BOTTOMRIGHT", anchorFrame, "TOPRIGHT", 0, 4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPRIGHT", "BOTTOMRIGHT", 0, -3
         elseif anchor == "TOPLEFT" then
             quickAssistFrame:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "TOPLEFT", 0, 3
+        elseif anchor == "TOP" or anchor == "CENTER" then
+            quickAssistFrame:SetPoint("TOP", anchorFrame, "BOTTOM", 0, -4)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
         elseif anchor == "TOPRIGHT" then
             quickAssistFrame:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMRIGHT", "TOPRIGHT", 0, 3
@@ -924,12 +930,21 @@ local function UpdatePosition()
         if anchor == "BOTTOMLEFT" then
             quickAssistFrame:SetPoint("BOTTOMLEFT", anchorFrame, "BOTTOMRIGHT", 4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMRIGHT", "BOTTOMLEFT", -3, 0
+        elseif anchor == "BOTTOM" then
+            quickAssistFrame:SetPoint("BOTTOM", anchorFrame, "BOTTOMRIGHT", 4, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "BOTTOMRIGHT" then
             quickAssistFrame:SetPoint("BOTTOMRIGHT", anchorFrame, "BOTTOMLEFT", -4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "BOTTOMRIGHT", 3, 0
         elseif anchor == "TOPLEFT" then
             quickAssistFrame:SetPoint("TOPLEFT", anchorFrame, "TOPRIGHT", 4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPRIGHT", "TOPLEFT", -3, 0
+        elseif anchor == "TOP" then
+            quickAssistFrame:SetPoint("TOP", anchorFrame, "TOPRIGHT", 4, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
+        elseif anchor == "CENTER" then
+            quickAssistFrame:SetPoint("LEFT", anchorFrame, "RIGHT", 4, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "TOPRIGHT" then
             quickAssistFrame:SetPoint("TOPRIGHT", anchorFrame, "TOPLEFT", -4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPLEFT", "TOPRIGHT", 3, 0
@@ -1000,7 +1015,7 @@ local function UpdateQuickAssist(which)
         local spacing, x, y = layoutTable["spacingX"], layoutTable["spacingY"]
 
         if layoutTable["orientation"] == "horizontal" then
-            if layoutTable["anchor"] == "BOTTOMLEFT" then
+            if layoutTable["anchor"] == "BOTTOMLEFT" or layoutTable["anchor"] == "BOTTOM" then
                 point, groupRelativePoint = "LEFT", "BOTTOM"
                 unitSpacing = layoutTable["spacingX"]
                 groupSpacing = layoutTable["spacingY"]
@@ -1008,7 +1023,7 @@ local function UpdateQuickAssist(which)
                 point, groupRelativePoint = "RIGHT", "BOTTOM"
                 unitSpacing = -layoutTable["spacingX"]
                 groupSpacing = layoutTable["spacingY"]
-            elseif layoutTable["anchor"] == "TOPLEFT" then
+            elseif layoutTable["anchor"] == "TOPLEFT" or layoutTable["anchor"] == "TOP" or layoutTable["anchor"] == "CENTER" then
                 point, groupRelativePoint = "LEFT", "TOP"
                 unitSpacing = layoutTable["spacingX"]
                 groupSpacing = layoutTable["spacingY"]
@@ -1021,7 +1036,7 @@ local function UpdateQuickAssist(which)
             header:SetAttribute("xOffset", P.Scale(unitSpacing))
             header:SetAttribute("yOffset", 0)
         else
-            if layoutTable["anchor"] == "BOTTOMLEFT" then
+            if layoutTable["anchor"] == "BOTTOMLEFT" or layoutTable["anchor"] == "BOTTOM" then
                 point, groupRelativePoint = "BOTTOM", "LEFT"
                 unitSpacing = layoutTable["spacingY"]
                 groupSpacing = layoutTable["spacingX"]
@@ -1029,7 +1044,7 @@ local function UpdateQuickAssist(which)
                 point, groupRelativePoint = "BOTTOM", "RIGHT"
                 unitSpacing = layoutTable["spacingY"]
                 groupSpacing = -layoutTable["spacingX"]
-            elseif layoutTable["anchor"] == "TOPLEFT" then
+            elseif layoutTable["anchor"] == "TOPLEFT" or layoutTable["anchor"] == "TOP" or layoutTable["anchor"] == "CENTER" then
                 point, groupRelativePoint = "TOP", "LEFT"
                 unitSpacing = -layoutTable["spacingY"]
                 groupSpacing = layoutTable["spacingX"]

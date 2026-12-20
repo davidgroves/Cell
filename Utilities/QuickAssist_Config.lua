@@ -625,7 +625,7 @@ local function UpdateLayoutPreview()
     local spacing, x, y = layoutTable["spacingX"], layoutTable["spacingY"]
 
     if layoutTable["orientation"] == "horizontal" then
-        if layoutTable["anchor"] == "BOTTOMLEFT" then
+        if layoutTable["anchor"] == "BOTTOMLEFT" or layoutTable["anchor"] == "BOTTOM" then
             point, relativePoint, groupRelativePoint = "BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT"
             unitSpacing = layoutTable["spacingX"]
             groupSpacing = layoutTable["spacingY"]
@@ -633,7 +633,7 @@ local function UpdateLayoutPreview()
             point, relativePoint, groupRelativePoint = "BOTTOMRIGHT", "BOTTOMLEFT", "TOPRIGHT"
             unitSpacing = -layoutTable["spacingX"]
             groupSpacing = layoutTable["spacingY"]
-        elseif layoutTable["anchor"] == "TOPLEFT" then
+        elseif layoutTable["anchor"] == "TOPLEFT" or layoutTable["anchor"] == "TOP" or layoutTable["anchor"] == "CENTER" then
             point, relativePoint, groupRelativePoint = "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT"
             unitSpacing = layoutTable["spacingX"]
             groupSpacing = -layoutTable["spacingY"]
@@ -643,7 +643,7 @@ local function UpdateLayoutPreview()
             groupSpacing = -layoutTable["spacingY"]
         end
     else
-        if layoutTable["anchor"] == "BOTTOMLEFT" then
+        if layoutTable["anchor"] == "BOTTOMLEFT" or layoutTable["anchor"] == "BOTTOM" then
             point, relativePoint, groupRelativePoint = "BOTTOMLEFT", "TOPLEFT", "BOTTOMRIGHT"
             unitSpacing = layoutTable["spacingY"]
             groupSpacing = layoutTable["spacingX"]
@@ -651,7 +651,7 @@ local function UpdateLayoutPreview()
             point, relativePoint, groupRelativePoint = "BOTTOMRIGHT", "TOPRIGHT", "BOTTOMLEFT"
             unitSpacing = layoutTable["spacingY"]
             groupSpacing = -layoutTable["spacingX"]
-        elseif layoutTable["anchor"] == "TOPLEFT" then
+        elseif layoutTable["anchor"] == "TOPLEFT" or layoutTable["anchor"] == "TOP" or layoutTable["anchor"] == "CENTER" then
             point, relativePoint, groupRelativePoint = "TOPLEFT", "BOTTOMLEFT", "TOPRIGHT"
             unitSpacing = -layoutTable["spacingY"]
             groupSpacing = layoutTable["spacingX"]
@@ -1429,14 +1429,23 @@ local function CreateLayoutPane()
     anchorDropdown:SetPoint("TOPLEFT", 5, -42)
     anchorDropdown:SetLabel(L["Anchor Point"])
 
-    local points = {"BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT"}
+    local points = {
+        {"BOTTOMLEFT", L["BOTTOMLEFT"]},
+        {"BOTTOM", L["Bottom Middle"]},
+        {"BOTTOMRIGHT", L["BOTTOMRIGHT"]},
+        {"TOPLEFT", L["TOPLEFT"]},
+        {"TOP", L["Top Middle"]},
+        {"TOPRIGHT", L["TOPRIGHT"]},
+        {"CENTER", L["middle"]},
+    }
     local items = {}
-    for _, p in pairs(points) do
+    for _, entry in ipairs(points) do
+        local value, text = entry[1], entry[2]
         tinsert(items, {
-            ["text"] = L[p],
-            ["value"] = p,
+            ["text"] = text,
+            ["value"] = value,
             ["onClick"] = function()
-                layoutTable["anchor"] = p
+                layoutTable["anchor"] = value
                 Cell.Fire("UpdateQuickAssist", "layout")
                 UpdateLayoutPreview()
             end

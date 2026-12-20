@@ -765,12 +765,18 @@ local function UpdatePosition()
         if anchor == "BOTTOMLEFT" then
             spotlightFrame:SetPoint("BOTTOMLEFT", anchorFrame, "TOPLEFT", 0, 4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPLEFT", "BOTTOMLEFT", 0, -3
+        elseif anchor == "BOTTOM" then
+            spotlightFrame:SetPoint("BOTTOM", anchorFrame, "TOP", 0, 4)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOP", "BOTTOM", 0, -3
         elseif anchor == "BOTTOMRIGHT" then
             spotlightFrame:SetPoint("BOTTOMRIGHT", anchorFrame, "TOPRIGHT", 0, 4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPRIGHT", "BOTTOMRIGHT", 0, -3
         elseif anchor == "TOPLEFT" then
             spotlightFrame:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "TOPLEFT", 0, 3
+        elseif anchor == "TOP" or anchor == "CENTER" then
+            spotlightFrame:SetPoint("TOP", anchorFrame, "BOTTOM", 0, -4)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
         elseif anchor == "TOPRIGHT" then
             spotlightFrame:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMRIGHT", "TOPRIGHT", 0, 3
@@ -781,12 +787,21 @@ local function UpdatePosition()
         if anchor == "BOTTOMLEFT" then
             spotlightFrame:SetPoint("BOTTOMLEFT", anchorFrame, "BOTTOMRIGHT", 4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMRIGHT", "BOTTOMLEFT", -3, 0
+        elseif anchor == "BOTTOM" then
+            spotlightFrame:SetPoint("BOTTOM", anchorFrame, "BOTTOMRIGHT", 4, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "BOTTOMRIGHT" then
             spotlightFrame:SetPoint("BOTTOMRIGHT", anchorFrame, "BOTTOMLEFT", -4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "BOTTOMRIGHT", 3, 0
         elseif anchor == "TOPLEFT" then
             spotlightFrame:SetPoint("TOPLEFT", anchorFrame, "TOPRIGHT", 4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPRIGHT", "TOPLEFT", -3, 0
+        elseif anchor == "TOP" then
+            spotlightFrame:SetPoint("TOP", anchorFrame, "TOPRIGHT", 4, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
+        elseif anchor == "CENTER" then
+            spotlightFrame:SetPoint("LEFT", anchorFrame, "RIGHT", 4, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "TOPRIGHT" then
             spotlightFrame:SetPoint("TOPRIGHT", anchorFrame, "TOPLEFT", -4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPLEFT", "TOPRIGHT", 3, 0
@@ -862,7 +877,7 @@ local function UpdateLayout(layout, which)
         local menuAnchorPoint, menuX, menuY
 
         if strfind(orientation, "^vertical") then
-            if anchor == "BOTTOMLEFT" then
+            if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
                 point, anchorPoint = "BOTTOMLEFT", "TOPLEFT"
                 groupPoint = "BOTTOMRIGHT"
                 unitSpacingX = spacingX
@@ -876,7 +891,7 @@ local function UpdateLayout(layout, which)
                 unitSpacingY = spacingY
                 menuAnchorPoint = "BOTTOMLEFT"
                 menuX, menuY = -4, 0
-            elseif anchor == "TOPLEFT" then
+            elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
                 point, anchorPoint = "TOPLEFT", "BOTTOMLEFT"
                 groupPoint = "TOPRIGHT"
                 unitSpacingX = spacingX
@@ -892,7 +907,7 @@ local function UpdateLayout(layout, which)
                 menuX, menuY = -4, 0
             end
         else
-            if anchor == "BOTTOMLEFT" then
+            if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
                 point, anchorPoint = "BOTTOMLEFT", "BOTTOMRIGHT"
                 groupPoint = "TOPLEFT"
                 unitSpacingX = spacingX
@@ -906,7 +921,7 @@ local function UpdateLayout(layout, which)
                 unitSpacingY = spacingY
                 menuAnchorPoint = "TOPRIGHT"
                 menuX, menuY = 0, 4
-            elseif anchor == "TOPLEFT" then
+            elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
                 point, anchorPoint = "TOPLEFT", "TOPRIGHT"
                 groupPoint = "BOTTOMLEFT"
                 unitSpacingX = spacingX

@@ -259,11 +259,17 @@ local function UpdateLayoutPreview()
         if selectedLayoutTable["main"]["anchor"] == "BOTTOMLEFT" then
             layoutPreview:SetPoint("BOTTOMLEFT", layoutPreviewAnchor, "TOPLEFT", 0, 4)
             layoutPreviewName:SetPoint("LEFT", layoutPreviewAnchor, "RIGHT", 5, 0)
+        elseif selectedLayoutTable["main"]["anchor"] == "BOTTOM" then
+            layoutPreview:SetPoint("BOTTOM", layoutPreviewAnchor, "TOP", 0, 4)
+            layoutPreviewName:SetPoint("LEFT", layoutPreviewAnchor, "RIGHT", 5, 0)
         elseif selectedLayoutTable["main"]["anchor"] == "BOTTOMRIGHT" then
             layoutPreview:SetPoint("BOTTOMRIGHT", layoutPreviewAnchor, "TOPRIGHT", 0, 4)
             layoutPreviewName:SetPoint("RIGHT", layoutPreviewAnchor, "LEFT", -5, 0)
         elseif selectedLayoutTable["main"]["anchor"] == "TOPLEFT" then
             layoutPreview:SetPoint("TOPLEFT", layoutPreviewAnchor, "BOTTOMLEFT", 0, -4)
+            layoutPreviewName:SetPoint("LEFT", layoutPreviewAnchor, "RIGHT", 5, 0)
+        elseif selectedLayoutTable["main"]["anchor"] == "TOP" or selectedLayoutTable["main"]["anchor"] == "CENTER" then
+            layoutPreview:SetPoint("TOP", layoutPreviewAnchor, "BOTTOM", 0, -4)
             layoutPreviewName:SetPoint("LEFT", layoutPreviewAnchor, "RIGHT", 5, 0)
         elseif selectedLayoutTable["main"]["anchor"] == "TOPRIGHT" then
             layoutPreview:SetPoint("TOPRIGHT", layoutPreviewAnchor, "BOTTOMRIGHT", 0, -4)
@@ -274,11 +280,20 @@ local function UpdateLayoutPreview()
         if selectedLayoutTable["main"]["anchor"] == "BOTTOMLEFT" then
             layoutPreview:SetPoint("BOTTOMLEFT", layoutPreviewAnchor, "BOTTOMRIGHT", 4, 0)
             layoutPreviewName:SetPoint("TOPLEFT", layoutPreviewAnchor, "BOTTOMLEFT", 0, -5)
+        elseif selectedLayoutTable["main"]["anchor"] == "BOTTOM" then
+            layoutPreview:SetPoint("BOTTOM", layoutPreviewAnchor, "BOTTOMRIGHT", 4, 0)
+            layoutPreviewName:SetPoint("TOPLEFT", layoutPreviewAnchor, "BOTTOMLEFT", 0, -5)
         elseif selectedLayoutTable["main"]["anchor"] == "BOTTOMRIGHT" then
             layoutPreview:SetPoint("BOTTOMRIGHT", layoutPreviewAnchor, "BOTTOMLEFT", -4, 0)
             layoutPreviewName:SetPoint("TOPRIGHT", layoutPreviewAnchor, "BOTTOMRIGHT", 0, -5)
         elseif selectedLayoutTable["main"]["anchor"] == "TOPLEFT" then
             layoutPreview:SetPoint("TOPLEFT", layoutPreviewAnchor, "TOPRIGHT", 4, 0)
+            layoutPreviewName:SetPoint("BOTTOMLEFT", layoutPreviewAnchor, "TOPLEFT", 0, 5)
+        elseif selectedLayoutTable["main"]["anchor"] == "TOP" then
+            layoutPreview:SetPoint("TOP", layoutPreviewAnchor, "TOPRIGHT", 4, 0)
+            layoutPreviewName:SetPoint("BOTTOMLEFT", layoutPreviewAnchor, "TOPLEFT", 0, 5)
+        elseif selectedLayoutTable["main"]["anchor"] == "CENTER" then
+            layoutPreview:SetPoint("LEFT", layoutPreviewAnchor, "RIGHT", 4, 0)
             layoutPreviewName:SetPoint("BOTTOMLEFT", layoutPreviewAnchor, "TOPLEFT", 0, 5)
         elseif selectedLayoutTable["main"]["anchor"] == "TOPRIGHT" then
             layoutPreview:SetPoint("TOPRIGHT", layoutPreviewAnchor, "TOPLEFT", -4, 0)
@@ -594,11 +609,17 @@ local function UpdateNPCPreview()
         if anchor == "BOTTOMLEFT" then
             npcPreview:SetPoint("BOTTOMLEFT", npcPreviewAnchor, "TOPLEFT", 0, 4)
             npcPreviewName:SetPoint("LEFT", npcPreviewAnchor, "RIGHT", 5, 0)
+        elseif anchor == "BOTTOM" then
+            npcPreview:SetPoint("BOTTOM", npcPreviewAnchor, "TOP", 0, 4)
+            npcPreviewName:SetPoint("LEFT", npcPreviewAnchor, "RIGHT", 5, 0)
         elseif anchor == "BOTTOMRIGHT" then
             npcPreview:SetPoint("BOTTOMRIGHT", npcPreviewAnchor, "TOPRIGHT", 0, 4)
             npcPreviewName:SetPoint("RIGHT", npcPreviewAnchor, "LEFT", -5, 0)
         elseif anchor == "TOPLEFT" then
             npcPreview:SetPoint("TOPLEFT", npcPreviewAnchor, "BOTTOMLEFT", 0, -4)
+            npcPreviewName:SetPoint("LEFT", npcPreviewAnchor, "RIGHT", 5, 0)
+        elseif anchor == "TOP" or anchor == "CENTER" then
+            npcPreview:SetPoint("TOP", npcPreviewAnchor, "BOTTOM", 0, -4)
             npcPreviewName:SetPoint("LEFT", npcPreviewAnchor, "RIGHT", 5, 0)
         elseif anchor == "TOPRIGHT" then
             npcPreview:SetPoint("TOPRIGHT", npcPreviewAnchor, "BOTTOMRIGHT", 0, -4)
@@ -609,11 +630,20 @@ local function UpdateNPCPreview()
         if anchor == "BOTTOMLEFT" then
             npcPreview:SetPoint("BOTTOMLEFT", npcPreviewAnchor, "BOTTOMRIGHT", 4, 0)
             npcPreviewName:SetPoint("TOPLEFT", npcPreviewAnchor, "BOTTOMLEFT", 0, -5)
+        elseif anchor == "BOTTOM" then
+            npcPreview:SetPoint("BOTTOM", npcPreviewAnchor, "BOTTOMRIGHT", 4, 0)
+            npcPreviewName:SetPoint("TOPLEFT", npcPreviewAnchor, "BOTTOMLEFT", 0, -5)
         elseif anchor == "BOTTOMRIGHT" then
             npcPreview:SetPoint("BOTTOMRIGHT", npcPreviewAnchor, "BOTTOMLEFT", -4, 0)
             npcPreviewName:SetPoint("TOPRIGHT", npcPreviewAnchor, "BOTTOMRIGHT", 0, -5)
         elseif anchor == "TOPLEFT" then
             npcPreview:SetPoint("TOPLEFT", npcPreviewAnchor, "TOPRIGHT", 4, 0)
+            npcPreviewName:SetPoint("BOTTOMLEFT", npcPreviewAnchor, "TOPLEFT", 0, 5)
+        elseif anchor == "TOP" then
+            npcPreview:SetPoint("TOP", npcPreviewAnchor, "TOPRIGHT", 4, 0)
+            npcPreviewName:SetPoint("BOTTOMLEFT", npcPreviewAnchor, "TOPLEFT", 0, 5)
+        elseif anchor == "CENTER" then
+            npcPreview:SetPoint("LEFT", npcPreviewAnchor, "RIGHT", 4, 0)
             npcPreviewName:SetPoint("BOTTOMLEFT", npcPreviewAnchor, "TOPLEFT", 0, 5)
         elseif anchor == "TOPRIGHT" then
             npcPreview:SetPoint("TOPRIGHT", npcPreviewAnchor, "TOPLEFT", -4, 0)
@@ -644,13 +674,13 @@ local function UpdateNPCPreview()
     if orientation == "vertical" then
         -- anchor
         local point, anchorPoint, unitSpacing
-        if anchor == "BOTTOMLEFT" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
             point, anchorPoint = "BOTTOMLEFT", "TOPLEFT"
             unitSpacing = spacingY
         elseif anchor == "BOTTOMRIGHT" then
             point, anchorPoint = "BOTTOMRIGHT", "TOPRIGHT"
             unitSpacing = spacingY
-        elseif anchor == "TOPLEFT" then
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint = "TOPLEFT", "BOTTOMLEFT"
             unitSpacing = -spacingY
         elseif anchor == "TOPRIGHT" then
@@ -674,13 +704,13 @@ local function UpdateNPCPreview()
     else
         -- anchor
         local point, anchorPoint, unitSpacing
-        if anchor == "BOTTOMLEFT" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
             point, anchorPoint = "BOTTOMLEFT", "BOTTOMRIGHT"
             unitSpacing = spacingX
         elseif anchor == "BOTTOMRIGHT" then
             point, anchorPoint = "BOTTOMRIGHT", "BOTTOMLEFT"
             unitSpacing = -spacingX
-        elseif anchor == "TOPLEFT" then
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint = "TOPLEFT", "TOPRIGHT"
             unitSpacing = spacingX
         elseif anchor == "TOPRIGHT" then
@@ -845,11 +875,17 @@ local function UpdatePetPreview()
         if anchor == "BOTTOMLEFT" then
             petPreview:SetPoint("BOTTOMLEFT", petPreviewAnchor, "TOPLEFT", 0, 4)
             petPreviewName:SetPoint("LEFT", petPreviewAnchor, "RIGHT", 5, 0)
+        elseif anchor == "BOTTOM" then
+            petPreview:SetPoint("BOTTOM", petPreviewAnchor, "TOP", 0, 4)
+            petPreviewName:SetPoint("LEFT", petPreviewAnchor, "RIGHT", 5, 0)
         elseif anchor == "BOTTOMRIGHT" then
             petPreview:SetPoint("BOTTOMRIGHT", petPreviewAnchor, "TOPRIGHT", 0, 4)
             petPreviewName:SetPoint("RIGHT", petPreviewAnchor, "LEFT", -5, 0)
         elseif anchor == "TOPLEFT" then
             petPreview:SetPoint("TOPLEFT", petPreviewAnchor, "BOTTOMLEFT", 0, -4)
+            petPreviewName:SetPoint("LEFT", petPreviewAnchor, "RIGHT", 5, 0)
+        elseif anchor == "TOP" or anchor == "CENTER" then
+            petPreview:SetPoint("TOP", petPreviewAnchor, "BOTTOM", 0, -4)
             petPreviewName:SetPoint("LEFT", petPreviewAnchor, "RIGHT", 5, 0)
         elseif anchor == "TOPRIGHT" then
             petPreview:SetPoint("TOPRIGHT", petPreviewAnchor, "BOTTOMRIGHT", 0, -4)
@@ -860,11 +896,20 @@ local function UpdatePetPreview()
         if anchor == "BOTTOMLEFT" then
             petPreview:SetPoint("BOTTOMLEFT", petPreviewAnchor, "BOTTOMRIGHT", 4, 0)
             petPreviewName:SetPoint("TOPLEFT", petPreviewAnchor, "BOTTOMLEFT", 0, -5)
+        elseif anchor == "BOTTOM" then
+            petPreview:SetPoint("BOTTOM", petPreviewAnchor, "BOTTOMRIGHT", 4, 0)
+            petPreviewName:SetPoint("TOPLEFT", petPreviewAnchor, "BOTTOMLEFT", 0, -5)
         elseif anchor == "BOTTOMRIGHT" then
             petPreview:SetPoint("BOTTOMRIGHT", petPreviewAnchor, "BOTTOMLEFT", -4, 0)
             petPreviewName:SetPoint("TOPRIGHT", petPreviewAnchor, "BOTTOMRIGHT", 0, -5)
         elseif anchor == "TOPLEFT" then
             petPreview:SetPoint("TOPLEFT", petPreviewAnchor, "TOPRIGHT", 4, 0)
+            petPreviewName:SetPoint("BOTTOMLEFT", petPreviewAnchor, "TOPLEFT", 0, 5)
+        elseif anchor == "TOP" then
+            petPreview:SetPoint("TOP", petPreviewAnchor, "TOPRIGHT", 4, 0)
+            petPreviewName:SetPoint("BOTTOMLEFT", petPreviewAnchor, "TOPLEFT", 0, 5)
+        elseif anchor == "CENTER" then
+            petPreview:SetPoint("LEFT", petPreviewAnchor, "RIGHT", 4, 0)
             petPreviewName:SetPoint("BOTTOMLEFT", petPreviewAnchor, "TOPLEFT", 0, 5)
         elseif anchor == "TOPRIGHT" then
             petPreview:SetPoint("TOPRIGHT", petPreviewAnchor, "TOPLEFT", -4, 0)
@@ -895,7 +940,7 @@ local function UpdatePetPreview()
     if orientation == "vertical" then
         -- anchor
         local point, anchorPoint, groupAnchorPoint, unitSpacing, groupSpacing
-        if anchor == "BOTTOMLEFT" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
             point, anchorPoint, groupAnchorPoint = "BOTTOMLEFT", "TOPLEFT", "BOTTOMRIGHT"
             unitSpacing = spacingY
             groupSpacing = spacingX
@@ -903,7 +948,7 @@ local function UpdatePetPreview()
             point, anchorPoint, groupAnchorPoint = "BOTTOMRIGHT", "TOPRIGHT", "BOTTOMLEFT"
             unitSpacing = spacingY
             groupSpacing = -spacingX
-        elseif anchor == "TOPLEFT" then
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint, groupAnchorPoint = "TOPLEFT", "BOTTOMLEFT", "TOPRIGHT"
             unitSpacing = -spacingY
             groupSpacing = spacingX
@@ -931,7 +976,7 @@ local function UpdatePetPreview()
     else
         -- anchor
         local point, anchorPoint, groupAnchorPoint, unitSpacing, groupSpacing
-            if anchor == "BOTTOMLEFT" then
+            if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
                 point, anchorPoint, groupAnchorPoint = "BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT"
                 unitSpacing = spacingX
                 groupSpacing = spacingY
@@ -939,7 +984,7 @@ local function UpdatePetPreview()
                 point, anchorPoint, groupAnchorPoint = "BOTTOMRIGHT", "BOTTOMLEFT", "TOPRIGHT"
                 unitSpacing = -spacingX
                 groupSpacing = spacingY
-            elseif anchor == "TOPLEFT" then
+            elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
                 point, anchorPoint, groupAnchorPoint = "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT"
                 unitSpacing = spacingX
                 groupSpacing = -spacingY
@@ -1122,11 +1167,17 @@ local function UpdateSpotlightPreview()
         if anchor == "BOTTOMLEFT" then
             spotlightPreview:SetPoint("BOTTOMLEFT", spotlightPreviewAnchor, "TOPLEFT", 0, 4)
             spotlightPreviewName:SetPoint("LEFT", spotlightPreviewAnchor, "RIGHT", 5, 0)
+        elseif anchor == "BOTTOM" then
+            spotlightPreview:SetPoint("BOTTOM", spotlightPreviewAnchor, "TOP", 0, 4)
+            spotlightPreviewName:SetPoint("LEFT", spotlightPreviewAnchor, "RIGHT", 5, 0)
         elseif anchor == "BOTTOMRIGHT" then
             spotlightPreview:SetPoint("BOTTOMRIGHT", spotlightPreviewAnchor, "TOPRIGHT", 0, 4)
             spotlightPreviewName:SetPoint("RIGHT", spotlightPreviewAnchor, "LEFT", -5, 0)
         elseif anchor == "TOPLEFT" then
             spotlightPreview:SetPoint("TOPLEFT", spotlightPreviewAnchor, "BOTTOMLEFT", 0, -4)
+            spotlightPreviewName:SetPoint("LEFT", spotlightPreviewAnchor, "RIGHT", 5, 0)
+        elseif anchor == "TOP" or anchor == "CENTER" then
+            spotlightPreview:SetPoint("TOP", spotlightPreviewAnchor, "BOTTOM", 0, -4)
             spotlightPreviewName:SetPoint("LEFT", spotlightPreviewAnchor, "RIGHT", 5, 0)
         elseif anchor == "TOPRIGHT" then
             spotlightPreview:SetPoint("TOPRIGHT", spotlightPreviewAnchor, "BOTTOMRIGHT", 0, -4)
@@ -1137,11 +1188,20 @@ local function UpdateSpotlightPreview()
         if anchor == "BOTTOMLEFT" then
             spotlightPreview:SetPoint("BOTTOMLEFT", spotlightPreviewAnchor, "BOTTOMRIGHT", 4, 0)
             spotlightPreviewName:SetPoint("TOPLEFT", spotlightPreviewAnchor, "BOTTOMLEFT", 0, -5)
+        elseif anchor == "BOTTOM" then
+            spotlightPreview:SetPoint("BOTTOM", spotlightPreviewAnchor, "BOTTOMRIGHT", 4, 0)
+            spotlightPreviewName:SetPoint("TOPLEFT", spotlightPreviewAnchor, "BOTTOMLEFT", 0, -5)
         elseif anchor == "BOTTOMRIGHT" then
             spotlightPreview:SetPoint("BOTTOMRIGHT", spotlightPreviewAnchor, "BOTTOMLEFT", -4, 0)
             spotlightPreviewName:SetPoint("TOPRIGHT", spotlightPreviewAnchor, "BOTTOMRIGHT", 0, -5)
         elseif anchor == "TOPLEFT" then
             spotlightPreview:SetPoint("TOPLEFT", spotlightPreviewAnchor, "TOPRIGHT", 4, 0)
+            spotlightPreviewName:SetPoint("BOTTOMLEFT", spotlightPreviewAnchor, "TOPLEFT", 0, 5)
+        elseif anchor == "TOP" then
+            spotlightPreview:SetPoint("TOP", spotlightPreviewAnchor, "TOPRIGHT", 4, 0)
+            spotlightPreviewName:SetPoint("BOTTOMLEFT", spotlightPreviewAnchor, "TOPLEFT", 0, 5)
+        elseif anchor == "CENTER" then
+            spotlightPreview:SetPoint("LEFT", spotlightPreviewAnchor, "RIGHT", 4, 0)
             spotlightPreviewName:SetPoint("BOTTOMLEFT", spotlightPreviewAnchor, "TOPLEFT", 0, 5)
         elseif anchor == "TOPRIGHT" then
             spotlightPreview:SetPoint("TOPRIGHT", spotlightPreviewAnchor, "TOPLEFT", -4, 0)
@@ -1170,7 +1230,7 @@ local function UpdateSpotlightPreview()
 
     local point, anchorPoint, groupPoint, unitSpacingX, unitSpacingY
     if strfind(orientation, "^vertical") then
-        if anchor == "BOTTOMLEFT" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
             point, anchorPoint = "BOTTOMLEFT", "TOPLEFT"
             groupPoint = "BOTTOMRIGHT"
             unitSpacingX = spacingX
@@ -1180,7 +1240,7 @@ local function UpdateSpotlightPreview()
             groupPoint = "BOTTOMLEFT"
             unitSpacingX = -spacingX
             unitSpacingY = spacingY
-        elseif anchor == "TOPLEFT" then
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint = "TOPLEFT", "BOTTOMLEFT"
             groupPoint = "TOPRIGHT"
             unitSpacingX = spacingX
@@ -1192,7 +1252,7 @@ local function UpdateSpotlightPreview()
             unitSpacingY = -spacingY
         end
     else
-        if anchor == "BOTTOMLEFT" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
             point, anchorPoint = "BOTTOMLEFT", "BOTTOMRIGHT"
             groupPoint = "TOPLEFT"
             unitSpacingX = spacingX
@@ -1202,7 +1262,7 @@ local function UpdateSpotlightPreview()
             groupPoint = "TOPRIGHT"
             unitSpacingX = -spacingX
             unitSpacingY = spacingY
-        elseif anchor == "TOPLEFT" then
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint = "TOPLEFT", "TOPRIGHT"
             groupPoint = "BOTTOMLEFT"
             unitSpacingX = spacingX
@@ -2242,6 +2302,14 @@ local function CreateLayoutSetupPane()
             end,
         },
         {
+            ["text"] = L["Bottom Middle"],
+            ["value"] = "BOTTOM",
+            ["onClick"] = function()
+                selectedLayoutTable[selectedPage]["anchor"] = "BOTTOM"
+                UpdateArrangement()
+            end,
+        },
+        {
             ["text"] = L["BOTTOMRIGHT"],
             ["value"] = "BOTTOMRIGHT",
             ["onClick"] = function()
@@ -2258,10 +2326,26 @@ local function CreateLayoutSetupPane()
             end,
         },
         {
+            ["text"] = L["Top Middle"],
+            ["value"] = "TOP",
+            ["onClick"] = function()
+                selectedLayoutTable[selectedPage]["anchor"] = "TOP"
+                UpdateArrangement()
+            end,
+        },
+        {
             ["text"] = L["TOPRIGHT"],
             ["value"] = "TOPRIGHT",
             ["onClick"] = function()
                 selectedLayoutTable[selectedPage]["anchor"] = "TOPRIGHT"
+                UpdateArrangement()
+            end,
+        },
+        {
+            ["text"] = L["middle"],
+            ["value"] = "CENTER",
+            ["onClick"] = function()
+                selectedLayoutTable[selectedPage]["anchor"] = "CENTER"
                 UpdateArrangement()
             end,
         },

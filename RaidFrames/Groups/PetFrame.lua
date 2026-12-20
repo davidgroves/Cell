@@ -153,12 +153,18 @@ local function UpdatePosition()
         if anchor == "BOTTOMLEFT" then
             petFrame:SetPoint("BOTTOMLEFT", anchorFrame, "TOPLEFT", 0, 4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPLEFT", "BOTTOMLEFT", 0, -3
+        elseif anchor == "BOTTOM" then
+            petFrame:SetPoint("BOTTOM", anchorFrame, "TOP", 0, 4)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOP", "BOTTOM", 0, -3
         elseif anchor == "BOTTOMRIGHT" then
             petFrame:SetPoint("BOTTOMRIGHT", anchorFrame, "TOPRIGHT", 0, 4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPRIGHT", "BOTTOMRIGHT", 0, -3
         elseif anchor == "TOPLEFT" then
             petFrame:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, -4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "TOPLEFT", 0, 3
+        elseif anchor == "TOP" or anchor == "CENTER" then
+            petFrame:SetPoint("TOP", anchorFrame, "BOTTOM", 0, -4)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
         elseif anchor == "TOPRIGHT" then
             petFrame:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -4)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMRIGHT", "TOPRIGHT", 0, 3
@@ -168,12 +174,21 @@ local function UpdatePosition()
         if anchor == "BOTTOMLEFT" then
             petFrame:SetPoint("BOTTOMLEFT", anchorFrame, "BOTTOMRIGHT", 4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMRIGHT", "BOTTOMLEFT", -3, 0
+        elseif anchor == "BOTTOM" then
+            petFrame:SetPoint("BOTTOM", anchorFrame, "BOTTOMRIGHT", 4, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "BOTTOMRIGHT" then
             petFrame:SetPoint("BOTTOMRIGHT", anchorFrame, "BOTTOMLEFT", -4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "BOTTOMRIGHT", 3, 0
         elseif anchor == "TOPLEFT" then
             petFrame:SetPoint("TOPLEFT", anchorFrame, "TOPRIGHT", 4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPRIGHT", "TOPLEFT", -3, 0
+        elseif anchor == "TOP" then
+            petFrame:SetPoint("TOP", anchorFrame, "TOPRIGHT", 4, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
+        elseif anchor == "CENTER" then
+            petFrame:SetPoint("LEFT", anchorFrame, "RIGHT", 4, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
         elseif anchor == "TOPRIGHT" then
             petFrame:SetPoint("TOPRIGHT", anchorFrame, "TOPLEFT", -4, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPLEFT", "TOPRIGHT", 3, 0
@@ -267,7 +282,7 @@ local function PetFrame_UpdateLayout(layout, which)
         local point, anchorPoint, unitSpacing, headerPoint, headerColumnAnchorPoint
         if orientation == "vertical" then
             -- anchor
-            if anchor == "BOTTOMLEFT" then
+            if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
                 point, anchorPoint = "BOTTOMLEFT", "TOPLEFT"
                 headerPoint, headerColumnAnchorPoint = "BOTTOM", "LEFT"
                 unitSpacing = spacingY
@@ -275,7 +290,7 @@ local function PetFrame_UpdateLayout(layout, which)
                 point, anchorPoint = "BOTTOMRIGHT", "TOPRIGHT"
                 headerPoint, headerColumnAnchorPoint = "BOTTOM", "RIGHT"
                 unitSpacing = spacingY
-            elseif anchor == "TOPLEFT" then
+            elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
                 point, anchorPoint = "TOPLEFT", "BOTTOMLEFT"
                 headerPoint, headerColumnAnchorPoint = "TOP", "LEFT"
                 unitSpacing = -spacingY
@@ -290,7 +305,7 @@ local function PetFrame_UpdateLayout(layout, which)
             header:SetAttribute("yOffset", P.Scale(unitSpacing))
         else
             -- anchor
-            if anchor == "BOTTOMLEFT" then
+            if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
                 point, anchorPoint = "BOTTOMLEFT", "BOTTOMRIGHT"
                 headerPoint, headerColumnAnchorPoint = "LEFT", "BOTTOM"
                 unitSpacing = spacingX
@@ -298,7 +313,7 @@ local function PetFrame_UpdateLayout(layout, which)
                 point, anchorPoint = "BOTTOMRIGHT", "BOTTOMLEFT"
                 headerPoint, headerColumnAnchorPoint = "RIGHT", "BOTTOM"
                 unitSpacing = -spacingX
-            elseif anchor == "TOPLEFT" then
+            elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
                 point, anchorPoint = "TOPLEFT", "TOPRIGHT"
                 headerPoint, headerColumnAnchorPoint = "LEFT", "TOP"
                 unitSpacing = spacingX

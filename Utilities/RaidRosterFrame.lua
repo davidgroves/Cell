@@ -92,11 +92,11 @@ end
 local function UpdateModeBtnPosition()
     local anchor = Cell.vars.currentLayoutTable.main.anchor
     modeBtn:ClearAllPoints()
-    if anchor == "TOPLEFT" then
+    if anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
         modeBtn:SetPoint("BOTTOMRIGHT", raidRosterFrame, "TOPRIGHT", 0, 4)
     elseif anchor == "TOPRIGHT" then
         modeBtn:SetPoint("BOTTOMLEFT", raidRosterFrame, "TOPLEFT", 0, 4)
-    elseif anchor == "BOTTOMLEFT" then
+    elseif anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
         modeBtn:SetPoint("TOPRIGHT", raidRosterFrame, "BOTTOMRIGHT", 0, -4)
     elseif anchor == "BOTTOMRIGHT" then
         modeBtn:SetPoint("TOPLEFT", raidRosterFrame, "BOTTOMLEFT", 0, -4)

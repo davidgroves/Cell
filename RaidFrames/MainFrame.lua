@@ -426,6 +426,11 @@ local function UpdatePosition()
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPLEFT", "BOTTOMLEFT", 0, -3
             -- hoverTop, hoverBottom, hoverLeft, hoverRight = 5, -20, -20, 20
 
+        elseif anchor == "BOTTOM" then
+            cellMainFrame:SetPoint("BOTTOM", anchorFrame, "TOP", 0, 4)
+            P.Point(raid, "BOTTOMLEFT", options, "BOTTOMRIGHT", 1, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOP", "BOTTOM", 0, -3
+
         elseif anchor == "BOTTOMRIGHT" then
             cellMainFrame:SetPoint("BOTTOMRIGHT", anchorFrame, "TOPRIGHT", 0, 4)
             P.Point(raid, "BOTTOMRIGHT", options, "BOTTOMLEFT", -1, 0)
@@ -437,6 +442,11 @@ local function UpdatePosition()
             P.Point(raid, "TOPLEFT", options, "TOPRIGHT", 1, 0)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMLEFT", "TOPLEFT", 0, 3
             -- hoverTop, hoverBottom, hoverLeft, hoverRight = 20, -5, -20, 20
+
+        elseif anchor == "TOP" or anchor == "CENTER" then
+            cellMainFrame:SetPoint("TOP", anchorFrame, "BOTTOM", 0, -4)
+            P.Point(raid, "TOPLEFT", options, "TOPRIGHT", 1, 0)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOM", "TOP", 0, 3
 
         elseif anchor == "TOPRIGHT" then
             cellMainFrame:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, -4)
@@ -455,6 +465,11 @@ local function UpdatePosition()
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "BOTTOMRIGHT", "BOTTOMLEFT", -3, 0
             -- hoverTop, hoverBottom, hoverLeft, hoverRight = 20, -20, -20, 5
 
+        elseif anchor == "BOTTOM" then
+            cellMainFrame:SetPoint("BOTTOM", anchorFrame, "BOTTOMRIGHT", 4, 0)
+            P.Point(raid, "BOTTOMLEFT", options, "TOPLEFT", 0, 1)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
+
         elseif anchor == "BOTTOMRIGHT" then
             cellMainFrame:SetPoint("BOTTOMRIGHT", anchorFrame, "BOTTOMLEFT", -4, 0)
             P.Point(raid, "BOTTOMRIGHT", options, "TOPRIGHT", 0, 1)
@@ -466,6 +481,16 @@ local function UpdatePosition()
             P.Point(raid, "TOPLEFT", options, "BOTTOMLEFT", 0, -1)
             tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "TOPRIGHT", "TOPLEFT", -3, 0
             -- hoverTop, hoverBottom, hoverLeft, hoverRight = 20, -20, -20, 5
+
+        elseif anchor == "TOP" then
+            cellMainFrame:SetPoint("TOP", anchorFrame, "TOPRIGHT", 4, 0)
+            P.Point(raid, "TOPLEFT", options, "BOTTOMLEFT", 0, -1)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
+
+        elseif anchor == "CENTER" then
+            cellMainFrame:SetPoint("LEFT", anchorFrame, "RIGHT", 4, 0)
+            P.Point(raid, "TOPLEFT", options, "BOTTOMLEFT", 0, -1)
+            tooltipPoint, tooltipRelativePoint, tooltipX, tooltipY = "LEFT", "RIGHT", -3, 0
 
         elseif anchor == "TOPRIGHT" then
             cellMainFrame:SetPoint("TOPRIGHT", anchorFrame, "TOPLEFT", -4, 0)

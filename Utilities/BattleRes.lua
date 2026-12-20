@@ -293,12 +293,20 @@ local function UpdatePosition()
         point, relativePoint = "TOPLEFT", "BOTTOMLEFT"
         onShow, onHide = -4, 10
 
+    elseif anchor == "BOTTOM" then
+        point, relativePoint = "TOP", "BOTTOM"
+        onShow, onHide = -4, 10
+
     elseif anchor == "BOTTOMRIGHT" then
         point, relativePoint = "TOPRIGHT", "BOTTOMRIGHT"
         onShow, onHide = -4, 10
 
     elseif anchor == "TOPLEFT" then
         point, relativePoint = "BOTTOMLEFT", "TOPLEFT"
+        onShow, onHide = 4, -10
+
+    elseif anchor == "TOP" or anchor == "CENTER" then
+        point, relativePoint = "BOTTOM", "TOP"
         onShow, onHide = 4, -10
 
     elseif anchor == "TOPRIGHT" then

@@ -42,11 +42,11 @@ raidFrame:SetAttribute("_onattributechanged", [[
     npcFrameAnchor:ClearAllPoints()
     local point, anchorPoint
     if orientation == "vertical" then
-        if anchor == "BOTTOMLEFT" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
             point, anchorPoint = "BOTTOMLEFT", "BOTTOMRIGHT"
         elseif anchor == "BOTTOMRIGHT" then
             point, anchorPoint = "BOTTOMRIGHT", "BOTTOMLEFT"
-        elseif anchor == "TOPLEFT" then
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint = "TOPLEFT", "TOPRIGHT"
         elseif anchor == "TOPRIGHT" then
             point, anchorPoint = "TOPRIGHT", "TOPLEFT"
@@ -54,11 +54,11 @@ raidFrame:SetAttribute("_onattributechanged", [[
 
         npcFrameAnchor:SetPoint(point, header, anchorPoint, spacing, 0)
     else
-        if anchor == "BOTTOMLEFT" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
             point, anchorPoint = "BOTTOMLEFT", "TOPLEFT"
         elseif anchor == "BOTTOMRIGHT" then
             point, anchorPoint = "BOTTOMRIGHT", "TOPRIGHT"
-        elseif anchor == "TOPLEFT" then
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint = "TOPLEFT", "BOTTOMLEFT"
         elseif anchor == "TOPRIGHT" then
             point, anchorPoint = "TOPRIGHT", "BOTTOMRIGHT"
@@ -213,7 +213,7 @@ function F.GetRaidFramePoints(layout)
     local point, anchorPoint, groupAnchorPoint, unitSpacing, groupSpacing, unitSpacingX, unitSpacingY, verticalSpacing, horizontalSpacing, headerPoint, headerColumnAnchorPoint
 
     if orientation == "vertical" then
-        if anchor == "BOTTOMLEFT" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
             point, anchorPoint, groupAnchorPoint = "BOTTOMLEFT", "TOPLEFT", "BOTTOMRIGHT"
             headerPoint, headerColumnAnchorPoint = "BOTTOM", "LEFT"
             unitSpacing = spacingY
@@ -227,7 +227,7 @@ function F.GetRaidFramePoints(layout)
             groupSpacing = -spacingX
             unitSpacingX, unitSpacingY = spacingX, spacingY
             verticalSpacing = P.Scale(spacingY) + P.Scale(layout["groupSpacing"]) + P.Scale(height) * 5 + P.Scale(spacingY) * 4
-        elseif anchor == "TOPLEFT" then
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint, groupAnchorPoint = "TOPLEFT", "BOTTOMLEFT", "TOPRIGHT"
             headerPoint, headerColumnAnchorPoint = "TOP", "LEFT"
             unitSpacing = -spacingY
@@ -243,7 +243,7 @@ function F.GetRaidFramePoints(layout)
             verticalSpacing = P.Scale(-spacingY) + P.Scale(-layout["groupSpacing"]) + P.Scale(-height) * 5 + P.Scale(-spacingY) * 4
         end
     else
-        if anchor == "BOTTOMLEFT" then
+        if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
             point, anchorPoint, groupAnchorPoint = "BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT"
             headerPoint, headerColumnAnchorPoint = "LEFT", "BOTTOM"
             unitSpacing = spacingX
@@ -257,7 +257,7 @@ function F.GetRaidFramePoints(layout)
             groupSpacing = spacingY
             unitSpacingX, unitSpacingY = -spacingX, spacingY
             horizontalSpacing = P.Scale(-spacingX) + P.Scale(-layout["groupSpacing"]) + P.Scale(-width) * 5 + P.Scale(-spacingX) * 4
-        elseif anchor == "TOPLEFT" then
+        elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint, groupAnchorPoint = "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT"
             headerPoint, headerColumnAnchorPoint = "LEFT", "TOP"
             unitSpacing = spacingX

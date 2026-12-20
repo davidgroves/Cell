@@ -64,11 +64,11 @@ local function SoloFrame_UpdateLayout(layout, which)
             local point, anchorPoint
             local petSpacing = layout["pet"]["sameArrangementAsMain"] and layout["main"]["spacingY"] or layout["pet"]["spacingY"]
 
-            if layout["main"]["anchor"] == "BOTTOMLEFT" then
+            if layout["main"]["anchor"] == "BOTTOMLEFT" or layout["main"]["anchor"] == "BOTTOM" then
                 point, anchorPoint = "BOTTOMLEFT", "TOPLEFT"
             elseif layout["main"]["anchor"] == "BOTTOMRIGHT" then
                 point, anchorPoint = "BOTTOMRIGHT", "TOPRIGHT"
-            elseif layout["main"]["anchor"] == "TOPLEFT" then
+            elseif layout["main"]["anchor"] == "TOPLEFT" or layout["main"]["anchor"] == "TOP" or layout["main"]["anchor"] == "CENTER" then
                 point, anchorPoint = "TOPLEFT", "BOTTOMLEFT"
                 petSpacing = -petSpacing
             elseif layout["main"]["anchor"] == "TOPRIGHT" then
@@ -82,12 +82,12 @@ local function SoloFrame_UpdateLayout(layout, which)
             local point, anchorPoint
             local petSpacing = layout["pet"]["sameArrangementAsMain"] and layout["main"]["spacingX"] or layout["pet"]["spacingX"]
 
-            if layout["main"]["anchor"] == "BOTTOMLEFT" then
+            if layout["main"]["anchor"] == "BOTTOMLEFT" or layout["main"]["anchor"] == "BOTTOM" then
                 point, anchorPoint = "BOTTOMLEFT", "BOTTOMRIGHT"
             elseif layout["main"]["anchor"] == "BOTTOMRIGHT" then
                 point, anchorPoint = "BOTTOMRIGHT", "BOTTOMLEFT"
                 petSpacing = -petSpacing
-            elseif layout["main"]["anchor"] == "TOPLEFT" then
+            elseif layout["main"]["anchor"] == "TOPLEFT" or layout["main"]["anchor"] == "TOP" or layout["main"]["anchor"] == "CENTER" then
                 point, anchorPoint = "TOPLEFT", "TOPRIGHT"
             elseif layout["main"]["anchor"] == "TOPRIGHT" then
                 point, anchorPoint = "TOPRIGHT", "TOPLEFT"

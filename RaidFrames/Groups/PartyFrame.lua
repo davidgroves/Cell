@@ -114,7 +114,7 @@ local function PartyFrame_UpdateLayout(layout, which)
 
         local point, playerAnchorPoint, petAnchorPoint, playerSpacing, petSpacing, headerPoint
         if orientation == "vertical" then
-            if anchor == "BOTTOMLEFT" then
+            if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
                 point, playerAnchorPoint, petAnchorPoint = "BOTTOMLEFT", "TOPLEFT", "BOTTOMRIGHT"
                 headerPoint = "BOTTOM"
                 playerSpacing = spacingY
@@ -124,7 +124,7 @@ local function PartyFrame_UpdateLayout(layout, which)
                 headerPoint = "BOTTOM"
                 playerSpacing = spacingY
                 petSpacing = -petSpacingX
-            elseif anchor == "TOPLEFT" then
+            elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
                 point, playerAnchorPoint, petAnchorPoint = "TOPLEFT", "BOTTOMLEFT", "TOPRIGHT"
                 headerPoint = "TOP"
                 playerSpacing = -spacingY
@@ -140,7 +140,7 @@ local function PartyFrame_UpdateLayout(layout, which)
             header:SetAttribute("yOffset", P.Scale(playerSpacing))
         else
             -- anchor
-            if anchor == "BOTTOMLEFT" then
+            if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
                 point, playerAnchorPoint, petAnchorPoint = "BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT"
                 headerPoint = "LEFT"
                 playerSpacing = spacingX
@@ -150,7 +150,7 @@ local function PartyFrame_UpdateLayout(layout, which)
                 headerPoint = "RIGHT"
                 playerSpacing = -spacingX
                 petSpacing = petSpacingY
-            elseif anchor == "TOPLEFT" then
+            elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
                 point, playerAnchorPoint, petAnchorPoint = "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT"
                 headerPoint = "LEFT"
                 playerSpacing = spacingX
