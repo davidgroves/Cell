@@ -435,13 +435,18 @@ local function UpdatePreviewShields(r, g, b)
         if (Cell.isVanilla or Cell.isTBC) and previewButton2.widgets.incomingHealMine then
             local others = CellDB["appearance"]["healPrediction"][3]
             local mine = CellDB["appearance"]["healPrediction"][4] or {0, 1, 0, 0.80}
-            previewButton2.widgets.incomingHeal:SetValue(0.12, 0.6)
+            if previewButton2.widgets.incomingHealBarrier then
+                local barriers = CellDB["appearance"]["healPrediction"][6] or {0.55, 0.75, 1.00, 0.70}
+                previewButton2.widgets.incomingHealBarrier:SetValue(0.08, 0.6)
+                previewButton2.widgets.incomingHealBarrier:SetVertexColor(barriers[1], barriers[2], barriers[3], barriers[4])
+            end
+            previewButton2.widgets.incomingHeal:SetValue(0.10, 0.6)
             previewButton2.widgets.incomingHeal:SetVertexColor(others[1], others[2], others[3], others[4])
-            previewButton2.widgets.incomingHealMine:SetValue(0.12, 0.6)
+            previewButton2.widgets.incomingHealMine:SetValue(0.10, 0.6)
             previewButton2.widgets.incomingHealMine:SetVertexColor(mine[1], mine[2], mine[3], mine[4])
             if previewButton2.widgets.incomingHealHot then
                 local hots = CellDB["appearance"]["healPrediction"][5] or {0.10, 0.25, 0.10, 0.40}
-                previewButton2.widgets.incomingHealHot:SetValue(0.12, 0.6)
+                previewButton2.widgets.incomingHealHot:SetValue(0.10, 0.6)
                 previewButton2.widgets.incomingHealHot:SetVertexColor(hots[1], hots[2], hots[3], hots[4])
             end
         else
@@ -459,6 +464,9 @@ local function UpdatePreviewShields(r, g, b)
         end
         if previewButton2.widgets.incomingHealHot then
             previewButton2.widgets.incomingHealHot:Hide()
+        end
+        if previewButton2.widgets.incomingHealBarrier then
+            previewButton2.widgets.incomingHealBarrier:Hide()
         end
     end
 
@@ -588,7 +596,7 @@ local gradientCB, thresholdCP1, thresholdCP2, thresholdCP3, thresholdDropdown, c
 local gradientLossCB, thresholdLossCP1, thresholdLossCP2, thresholdLossCP3, thresholdLossDropdown1, thresholdLossDropdown2
 local barAlpha, lossAlpha, bgAlpha, oorAlpha, predCB, absorbCB, invertColorCB, shieldCB, oversCB, reverseCB
 local predCustomCB, predColorPicker, absorbColorPicker, shieldColorPicker, oversColorPicker
-local predMineColorPicker, predOthersColorPicker, predHotsColorPicker
+local predMineColorPicker, predOthersColorPicker, predHotsColorPicker, predBarrierColorPicker
 local iconOptionsBtn, iconOptionsFrame, iconAnimationDropdown, durationRoundUpCB, durationDecimalText1, durationDecimalText2, durationDecimalDropdown, durationColorCB, durationNormalCP, durationPercentCP, durationSecondCP, durationPercentDD, durationSecondEB, durationSecondText
 
 local LSM = LibStub("LibSharedMedia-3.0", true)
@@ -862,6 +870,9 @@ local function UpdateCheckButtons()
         if predHotsColorPicker then
             predHotsColorPicker:SetEnabled(CellDB["appearance"]["healPrediction"][1])
         end
+        if predBarrierColorPicker then
+            predBarrierColorPicker:SetEnabled(CellDB["appearance"]["healPrediction"][1])
+        end
     end
     shieldColorPicker:SetEnabled(CellDB["appearance"]["shield"][1])
     reverseCB:SetEnabled(CellDB["appearance"]["shield"][1])
@@ -953,7 +964,7 @@ local function UpdateColorPickers()
 end
 
 local function CreateUnitButtonStylePane()
-    local unitButtonPaneHeight = (Cell.isVanilla or Cell.isTBC) and 475 or 410
+    local unitButtonPaneHeight = (Cell.isVanilla or Cell.isTBC) and 510 or 410
     local unitButtonPane = Cell.CreateTitledPane(appearanceTab, L["Unit Button Style"], 422, unitButtonPaneHeight)
     unitButtonPane:SetPoint("TOPLEFT", appearanceTab, "TOPLEFT", 5, -160)
 
@@ -1504,6 +1515,18 @@ local function CreateUnitButtonStylePane()
             Cell.Fire("UpdateAppearance", "shields")
         end)
         predHotsColorPicker:SetPoint("TOPLEFT", predMineColorPicker, "BOTTOMLEFT", 0, -8)
+
+        predBarrierColorPicker = Cell.CreateColorPicker(unitButtonPane, L["Barriers"], true, function(r, g, b, a)
+            if type(CellDB["appearance"]["healPrediction"][6]) ~= "table" then
+                CellDB["appearance"]["healPrediction"][6] = {0.55, 0.75, 1.00, 0.70}
+            end
+            CellDB["appearance"]["healPrediction"][6][1] = r
+            CellDB["appearance"]["healPrediction"][6][2] = g
+            CellDB["appearance"]["healPrediction"][6][3] = b
+            CellDB["appearance"]["healPrediction"][6][4] = a
+            Cell.Fire("UpdateAppearance", "shields")
+        end)
+        predBarrierColorPicker:SetPoint("TOPLEFT", predHotsColorPicker, "BOTTOMLEFT", 0, -8)
     else
         -- heal prediction custom color
         predCustomCB = Cell.CreateCheckButton(unitButtonPane, "", function(checked, self)
@@ -1530,7 +1553,7 @@ local function CreateUnitButtonStylePane()
         Cell.Fire("UpdateAppearance", "shields")
     end)
     if Cell.isVanilla or Cell.isTBC then
-        absorbCB:SetPoint("TOPLEFT", predHotsColorPicker, "BOTTOMLEFT", 0, -28)
+        absorbCB:SetPoint("TOPLEFT", predBarrierColorPicker, "BOTTOMLEFT", 0, -28)
     else
         absorbCB:SetPoint("TOPLEFT", predCB, "BOTTOMLEFT", 0, -28)
     end
@@ -1620,7 +1643,7 @@ local curseCP, diseaseCP, magicCP, poisonCP, bleedCP
 
 local function CreateDebuffTypeColorPane()
     local dtcPane = Cell.CreateTitledPane(appearanceTab, L["Debuff Type Color"], 422, 60)
-    dtcPane:SetPoint("TOPLEFT", appearanceTab, "TOPLEFT", 5, (Cell.isVanilla or Cell.isTBC) and -660 or -595)
+    dtcPane:SetPoint("TOPLEFT", appearanceTab, "TOPLEFT", 5, (Cell.isVanilla or Cell.isTBC) and -695 or -595)
 
     -- curse
     curseCP = Cell.CreateColorPicker(dtcPane, "|TInterface\\AddOns\\Cell\\Media\\Debuffs\\Curse:0|t"..L["Curse"], false, nil, function(r, g, b)
@@ -1674,6 +1697,43 @@ end
 -- functions
 -------------------------------------------------
 local init
+
+-- LoadButtonStyle sits on Lua 5.1's 60-upvalue ceiling; keep extra pickers in helpers.
+local function LoadHealPredictionStyle()
+    predCB:SetChecked(CellDB["appearance"]["healPrediction"][1])
+    if predCustomCB then
+        predCustomCB:SetChecked(CellDB["appearance"]["healPrediction"][2])
+        predColorPicker:SetColor(unpack(CellDB["appearance"]["healPrediction"][3]))
+    end
+    if predMineColorPicker then
+        local mine = CellDB["appearance"]["healPrediction"][4] or {0, 1, 0, 0.80}
+        predMineColorPicker:SetColor(unpack(mine))
+        predOthersColorPicker:SetColor(unpack(CellDB["appearance"]["healPrediction"][3]))
+        if predHotsColorPicker then
+            local hots = CellDB["appearance"]["healPrediction"][5] or {0.10, 0.25, 0.10, 0.40}
+            predHotsColorPicker:SetColor(unpack(hots))
+        end
+        if predBarrierColorPicker then
+            local barriers = CellDB["appearance"]["healPrediction"][6] or {0.55, 0.75, 1.00, 0.70}
+            predBarrierColorPicker:SetColor(unpack(barriers))
+        end
+    end
+end
+
+local function LoadAuraIconStyle()
+    iconAnimationDropdown:SetSelectedValue(CellDB["appearance"]["auraIconOptions"]["animation"])
+    durationRoundUpCB:SetChecked(CellDB["appearance"]["auraIconOptions"]["durationRoundUp"])
+    Cell.SetEnabled(not CellDB["appearance"]["auraIconOptions"]["durationRoundUp"], durationDecimalText1, durationDecimalText2, durationDecimalDropdown)
+    durationDecimalDropdown:SetSelectedValue(CellDB["appearance"]["auraIconOptions"]["durationDecimal"])
+    durationColorCB:SetChecked(CellDB["appearance"]["auraIconOptions"]["durationColorEnabled"])
+    Cell.SetEnabled(CellDB["appearance"]["auraIconOptions"]["durationColorEnabled"], durationNormalCP, durationPercentCP, durationPercentDD, durationSecondCP, durationSecondEB, durationSecondText)
+    durationNormalCP:SetColor(CellDB["appearance"]["auraIconOptions"]["durationColors"][1])
+    durationPercentCP:SetColor(CellDB["appearance"]["auraIconOptions"]["durationColors"][2][1], CellDB["appearance"]["auraIconOptions"]["durationColors"][2][2], CellDB["appearance"]["auraIconOptions"]["durationColors"][2][3])
+    durationPercentDD:SetSelectedValue(CellDB["appearance"]["auraIconOptions"]["durationColors"][2][4])
+    durationSecondCP:SetColor(CellDB["appearance"]["auraIconOptions"]["durationColors"][3][1], CellDB["appearance"]["auraIconOptions"]["durationColors"][3][2], CellDB["appearance"]["auraIconOptions"]["durationColors"][3][3])
+    durationSecondEB:SetText(CellDB["appearance"]["auraIconOptions"]["durationColors"][3][4])
+end
+
 LoadButtonStyle = function()
     if not init then CheckTextures() end
 
@@ -1723,7 +1783,6 @@ LoadButtonStyle = function()
     lossAlpha:SetValue(CellDB["appearance"]["lossAlpha"]*100)
     bgAlpha:SetValue(CellDB["appearance"]["bgAlpha"]*100)
 
-    predCB:SetChecked(CellDB["appearance"]["healPrediction"][1])
     -- useLibCB:SetChecked(CellDB["appearance"]["useLibHealComm"])
     absorbCB:SetChecked(CellDB["appearance"]["healAbsorb"][1])
     invertColorCB:SetChecked(CellDB["appearance"]["healAbsorbInvertColor"])
@@ -1731,35 +1790,12 @@ LoadButtonStyle = function()
     oversCB:SetChecked(CellDB["appearance"]["overshield"][1])
     reverseCB:SetChecked(CellDB["appearance"]["overshieldReverseFill"])
 
-    if predCustomCB then
-        predCustomCB:SetChecked(CellDB["appearance"]["healPrediction"][2])
-        predColorPicker:SetColor(unpack(CellDB["appearance"]["healPrediction"][3]))
-    end
-    if predMineColorPicker then
-        local mine = CellDB["appearance"]["healPrediction"][4] or {0, 1, 0, 0.80}
-        predMineColorPicker:SetColor(unpack(mine))
-        predOthersColorPicker:SetColor(unpack(CellDB["appearance"]["healPrediction"][3]))
-        if predHotsColorPicker then
-            local hots = CellDB["appearance"]["healPrediction"][5] or {0.10, 0.25, 0.10, 0.40}
-            predHotsColorPicker:SetColor(unpack(hots))
-        end
-    end
+    LoadHealPredictionStyle()
     absorbColorPicker:SetColor(unpack(CellDB["appearance"]["healAbsorb"][2]))
     shieldColorPicker:SetColor(unpack(CellDB["appearance"]["shield"][2]))
     oversColorPicker:SetColor(unpack(CellDB["appearance"]["overshield"][2]))
 
-    -- icon options
-    iconAnimationDropdown:SetSelectedValue(CellDB["appearance"]["auraIconOptions"]["animation"])
-    durationRoundUpCB:SetChecked(CellDB["appearance"]["auraIconOptions"]["durationRoundUp"])
-    Cell.SetEnabled(not CellDB["appearance"]["auraIconOptions"]["durationRoundUp"], durationDecimalText1, durationDecimalText2, durationDecimalDropdown)
-    durationDecimalDropdown:SetSelectedValue(CellDB["appearance"]["auraIconOptions"]["durationDecimal"])
-    durationColorCB:SetChecked(CellDB["appearance"]["auraIconOptions"]["durationColorEnabled"])
-    Cell.SetEnabled(CellDB["appearance"]["auraIconOptions"]["durationColorEnabled"], durationNormalCP, durationPercentCP, durationPercentDD, durationSecondCP, durationSecondEB, durationSecondText)
-    durationNormalCP:SetColor(CellDB["appearance"]["auraIconOptions"]["durationColors"][1])
-    durationPercentCP:SetColor(CellDB["appearance"]["auraIconOptions"]["durationColors"][2][1], CellDB["appearance"]["auraIconOptions"]["durationColors"][2][2], CellDB["appearance"]["auraIconOptions"]["durationColors"][2][3])
-    durationPercentDD:SetSelectedValue(CellDB["appearance"]["auraIconOptions"]["durationColors"][2][4])
-    durationSecondCP:SetColor(CellDB["appearance"]["auraIconOptions"]["durationColors"][3][1], CellDB["appearance"]["auraIconOptions"]["durationColors"][3][2], CellDB["appearance"]["auraIconOptions"]["durationColors"][3][3])
-    durationSecondEB:SetText(CellDB["appearance"]["auraIconOptions"]["durationColors"][3][4])
+    LoadAuraIconStyle()
 end
 
 LoadDebuffTypeColor = function()
