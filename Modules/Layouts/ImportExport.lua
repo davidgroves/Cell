@@ -48,6 +48,8 @@ local function DoImport(overwriteExisting)
         end
     end
 
+    F.NormalizeLayoutAutoWidth(layout)
+
     -- texplore(imported.data)
 
     if overwriteExisting then

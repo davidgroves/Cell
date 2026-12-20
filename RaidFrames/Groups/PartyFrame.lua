@@ -167,8 +167,8 @@ local function PartyFrame_UpdateLayout(layout, which)
         end
 
         header:ClearAllPoints()
-        local clusterW, clusterH = F.GetPartyClusterSize(layout["main"])
-        local xOff, yOff = F.GetMainMiddleAnchorOffset(layout["main"], point, clusterW, clusterH)
+        local clusterW, clusterH = F.GetPartyClusterSize(layout)
+        local xOff, yOff = F.GetMainMiddleAnchorOffset(layout, point, clusterW, clusterH)
         header:SetPoint(point, xOff, yOff)
         header:SetAttribute("point", headerPoint)
 
@@ -191,7 +191,7 @@ local function PartyFrame_UpdateLayout(layout, which)
             local petButton = playerButton.petButton
 
             if not which or strfind(which, "size$") then
-                local width, height = unpack(layout["main"]["size"])
+                local width, height = F.GetEffectiveMainButtonSize(layout)
                 P.Size(playerButton, width, height)
                 header:SetAttribute("buttonWidth", P.Scale(width))
                 header:SetAttribute("buttonHeight", P.Scale(height))

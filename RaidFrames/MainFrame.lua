@@ -579,7 +579,7 @@ local function MainFrame_UpdateLayout(layout, which)
     layout = Cell.vars.currentLayoutTable
 
     if not which or which == "main-size" then
-        P.Size(cellMainFrame, unpack(layout["main"]["size"]))
+        P.Size(cellMainFrame, F.GetEffectiveMainButtonSize(layout))
     end
 
     if not which or which == "main-arrangement" then

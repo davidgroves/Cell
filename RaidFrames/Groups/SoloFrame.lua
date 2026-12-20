@@ -33,7 +33,7 @@ local function SoloFrame_UpdateLayout(layout, which)
     layout = CellDB["layouts"][layout]
 
     if not which or strfind(which, "size$") then
-        local width, height = unpack(layout["main"]["size"])
+        local width, height = F.GetEffectiveMainButtonSize(layout)
         P.Size(playerButton, width, height)
         if layout["pet"]["sameSizeAsMain"] then
             P.Size(petButton, width, height)

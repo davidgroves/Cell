@@ -553,9 +553,10 @@ local function UpdatePreviewButton(which)
         B.SetOrientation(previewButton2, Cell.vars.currentLayoutTable["barOrientation"][1], Cell.vars.currentLayoutTable["barOrientation"][2])
 
         -- size
-        P.Size(previewButton, Cell.vars.currentLayoutTable["main"]["size"][1], Cell.vars.currentLayoutTable["main"]["size"][2])
+        local previewWidth, previewHeight = F.GetEffectiveMainButtonSize(Cell.vars.currentLayoutTable)
+        P.Size(previewButton, previewWidth, previewHeight)
         B.SetPowerSize(previewButton, Cell.vars.currentLayoutTable["main"]["powerSize"])
-        P.Size(previewButton2, Cell.vars.currentLayoutTable["main"]["size"][1], Cell.vars.currentLayoutTable["main"]["size"][2])
+        P.Size(previewButton2, previewWidth, previewHeight)
         B.SetPowerSize(previewButton2, Cell.vars.currentLayoutTable["main"]["powerSize"])
     end
 

@@ -241,7 +241,7 @@ local function ApplyPetHeaderOffset()
         spacingY = layout["pet"]["spacingY"]
     end
     if layout["pet"]["sameSizeAsMain"] then
-        width, height = unpack(layout["main"]["size"])
+        width, height = F.GetEffectiveMainButtonSize(layout)
     else
         width, height = unpack(layout["pet"]["size"])
     end
@@ -311,7 +311,7 @@ local function PetFrame_UpdateLayout(layout, which)
         local width, height, powerSize
 
         if layout["pet"]["sameSizeAsMain"] then
-            width, height = unpack(layout["main"]["size"])
+            width, height = F.GetEffectiveMainButtonSize(layout)
             powerSize = layout["main"]["powerSize"]
         else
             width, height = unpack(layout["pet"]["size"])

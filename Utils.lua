@@ -1452,27 +1452,196 @@ function F.GetMiddleAnchorOffset(anchor, point, parentW, parentH, clusterW, clus
     return xOff, yOff
 end
 
-function F.GetMainMiddleAnchorOffset(mainLayout, point, clusterW, clusterH)
+function F.GetDefaultTotalFramesWidth(layout)
+    local main = layout and layout["main"] or layout
+    if not main then return 549 end
+
+    local baseWidth = main["size"] and main["size"][1] or 66
+    local spacingX = main["spacingX"] or 0
+    local refCols
+    if main["orientation"] == "vertical" then
+        refCols = main["maxColumns"] or 8
+    elseif main["combineGroups"] then
+        refCols = main["unitsPerColumn"] or 5
+    else
+        refCols = 5
+    end
+    refCols = max(refCols or 1, 1)
+    return refCols * baseWidth + (refCols - 1) * spacingX
+end
+
+function F.NormalizeLayoutAutoWidth(layout)
+    if type(layout) ~= "table" or type(layout["main"]) ~= "table" then return end
+
+    local main = layout["main"]
+    if main["autoWidth"] == nil then
+        main["autoWidth"] = false
+    end
+    if type(main["maxWidth"]) ~= "number" then
+        main["maxWidth"] = Cell.defaults.layout["main"]["maxWidth"] or 120
+    end
+    if type(main["totalFramesWidth"]) ~= "number" then
+        main["totalFramesWidth"] = F.GetDefaultTotalFramesWidth(layout)
+    end
+    if main["maxWidth"] < 20 then
+        main["maxWidth"] = 20
+    end
+end
+
+local function GetMainLayoutTable(layout)
+    if type(layout) == "table" and type(layout["main"]) == "table" and layout["main"]["size"] then
+        return layout["main"], layout
+    end
+    return layout, nil
+end
+
+function F.GetOccupiedRaidGroups(layout)
+    local groups = {}
+    if not IsInRaid() or type(layout) ~= "table" then
+        return groups
+    end
+
+    local occupied = {}
+    for i = 1, GetNumGroupMembers() do
+        local _, _, subgroup = GetRaidRosterInfo(i)
+        if subgroup and layout["groupFilter"] and layout["groupFilter"][subgroup] then
+            occupied[subgroup] = true
+        end
+    end
+
+    for i = 1, 8 do
+        if occupied[i] then
+            tinsert(groups, i)
+        end
+    end
+    return groups
+end
+
+function F.GetOccupiedRaidGroupCount(layout)
+    return #F.GetOccupiedRaidGroups(layout)
+end
+
+function F.GetAutoWidthReferenceColumnCount(layout)
+    local main = GetMainLayoutTable(layout)
+    local maxColumns = main["maxColumns"] or 8
+
+    if main["orientation"] == "vertical" then
+        return max(maxColumns, 1)
+    end
+
+    if main["combineGroups"] then
+        return max(main["unitsPerColumn"] or 5, 1)
+    end
+    return 5
+end
+
+function F.GetAutoWidthColumnCount(layout, context)
+    local main, fullLayout = GetMainLayoutTable(layout)
+    fullLayout = fullLayout or layout
+    context = context or {}
+
+    local orientation = main["orientation"]
+    local maxColumns = main["maxColumns"] or 8
+    local unitsPerColumn = main["unitsPerColumn"] or 5
+    local groupType = context["groupType"] or Cell.vars.groupType or F.GetGroupType()
+
+    if groupType == "raid" then
+        if main["combineGroups"] then
+            local unitCount = context["unitCount"] or F.GetShownRaidUnitCount(fullLayout)
+            unitCount = max(unitCount or 1, 1)
+            if orientation == "vertical" then
+                return min(maxColumns, max(1, ceil(unitCount / unitsPerColumn)))
+            end
+            return min(unitsPerColumn, unitCount)
+        end
+
+        local groupCount = context["groupCount"]
+        if not groupCount then
+            groupCount = F.GetOccupiedRaidGroupCount(fullLayout)
+        end
+        groupCount = max(groupCount or 1, 1)
+        if orientation == "vertical" then
+            return min(groupCount, maxColumns)
+        end
+        return 5
+    end
+
+    if orientation == "vertical" then
+        return 1
+    end
+    return 5
+end
+
+function F.GetEffectiveMainButtonSize(layout, context)
+    local main, fullLayout = GetMainLayoutTable(layout)
+    fullLayout = fullLayout or (layout and layout["groupFilter"] and layout) or Cell.vars.currentLayoutTable
+    if not main or not main["size"] then
+        return 66, 46
+    end
+
+    local baseWidth, height = main["size"][1], main["size"][2]
+    if not main["autoWidth"] or not fullLayout or not fullLayout["main"] then
+        return baseWidth, height
+    end
+
+    local curCols = context and context["columnCount"] or F.GetAutoWidthColumnCount(fullLayout, context)
+    curCols = max(curCols or 1, 1)
+
+    local spacingX = main["spacingX"] or 0
+    local targetWidth = main["totalFramesWidth"] or F.GetDefaultTotalFramesWidth(fullLayout)
+    local computed = (targetWidth - (curCols - 1) * spacingX) / curCols
+    computed = floor(computed + 0.5)
+
+    local maxWidth = main["maxWidth"] or 120
+    if maxWidth < 20 then
+        maxWidth = 20
+    end
+    if computed > maxWidth then
+        computed = maxWidth
+    end
+    if computed < 20 then
+        computed = 20
+    end
+
+    return computed, height
+end
+
+local function GetClusterMainSize(layout, context)
+    local main, fullLayout = GetMainLayoutTable(layout)
+    if fullLayout then
+        return F.GetEffectiveMainButtonSize(fullLayout, context)
+    end
+    if main and main["autoWidth"] and Cell.vars.currentLayoutTable then
+        return F.GetEffectiveMainButtonSize(Cell.vars.currentLayoutTable, context)
+    end
+    return main["size"][1], main["size"][2]
+end
+
+function F.GetMainMiddleAnchorOffset(layout, point, clusterW, clusterH, context)
     local P = Cell.pixelPerfectFuncs
+    local main = GetMainLayoutTable(layout)
+    local width, height = GetClusterMainSize(layout, context)
     return F.GetMiddleAnchorOffset(
-        mainLayout["anchor"],
+        main["anchor"],
         point,
-        P.Scale(mainLayout["size"][1]),
-        P.Scale(mainLayout["size"][2]),
+        P.Scale(width),
+        P.Scale(height),
         clusterW,
         clusterH
     )
 end
 
-function F.GetSeparatedRaidClusterSize(mainLayout, groupCount)
+function F.GetSeparatedRaidClusterSize(layout, groupCount, context)
     local P = Cell.pixelPerfectFuncs
-    local width, height = P.Scale(mainLayout["size"][1]), P.Scale(mainLayout["size"][2])
-    local spacingX, spacingY = P.Scale(mainLayout["spacingX"]), P.Scale(mainLayout["spacingY"])
-    local groupSpacing = P.Scale(mainLayout["groupSpacing"] or 0)
-    local maxColumns = mainLayout["maxColumns"] or 8
+    local main = GetMainLayoutTable(layout)
+    local width, height = GetClusterMainSize(layout, context)
+    width, height = P.Scale(width), P.Scale(height)
+    local spacingX, spacingY = P.Scale(main["spacingX"]), P.Scale(main["spacingY"])
+    local groupSpacing = P.Scale(main["groupSpacing"] or 0)
+    local maxColumns = main["maxColumns"] or 8
     groupCount = max(groupCount or 1, 1)
 
-    if mainLayout["orientation"] == "vertical" then
+    if main["orientation"] == "vertical" then
         local cols = min(groupCount, maxColumns)
         local rows = ceil(groupCount / maxColumns)
         local groupH = 5 * height + 4 * spacingY
@@ -1489,15 +1658,17 @@ function F.GetSeparatedRaidClusterSize(mainLayout, groupCount)
     end
 end
 
-function F.GetCombinedRaidClusterSize(mainLayout, unitCount)
+function F.GetCombinedRaidClusterSize(layout, unitCount, context)
     local P = Cell.pixelPerfectFuncs
-    local width, height = P.Scale(mainLayout["size"][1]), P.Scale(mainLayout["size"][2])
-    local spacingX, spacingY = P.Scale(mainLayout["spacingX"]), P.Scale(mainLayout["spacingY"])
-    local maxColumns = mainLayout["maxColumns"] or 8
-    local unitsPerColumn = mainLayout["unitsPerColumn"] or 5
+    local main = GetMainLayoutTable(layout)
+    local width, height = GetClusterMainSize(layout, context)
+    width, height = P.Scale(width), P.Scale(height)
+    local spacingX, spacingY = P.Scale(main["spacingX"]), P.Scale(main["spacingY"])
+    local maxColumns = main["maxColumns"] or 8
+    local unitsPerColumn = main["unitsPerColumn"] or 5
     unitCount = max(unitCount or 1, 1)
 
-    if mainLayout["orientation"] == "vertical" then
+    if main["orientation"] == "vertical" then
         local cols = min(maxColumns, ceil(unitCount / unitsPerColumn))
         local rows = min(unitsPerColumn, unitCount)
         local clusterW = cols * width + (cols - 1) * spacingX
@@ -1512,12 +1683,14 @@ function F.GetCombinedRaidClusterSize(mainLayout, unitCount)
     end
 end
 
-function F.GetPartyClusterSize(mainLayout)
+function F.GetPartyClusterSize(layout, context)
     local P = Cell.pixelPerfectFuncs
-    local width, height = P.Scale(mainLayout["size"][1]), P.Scale(mainLayout["size"][2])
-    local spacingX, spacingY = P.Scale(mainLayout["spacingX"]), P.Scale(mainLayout["spacingY"])
+    local main = GetMainLayoutTable(layout)
+    local width, height = GetClusterMainSize(layout, context)
+    width, height = P.Scale(width), P.Scale(height)
+    local spacingX, spacingY = P.Scale(main["spacingX"]), P.Scale(main["spacingY"])
 
-    if mainLayout["orientation"] == "vertical" then
+    if main["orientation"] == "vertical" then
         return width, 5 * height + 4 * spacingY
     else
         return 5 * width + 4 * spacingX, height

@@ -203,12 +203,21 @@ end
 -------------------------------------------------
 -- update
 -------------------------------------------------
-function F.GetRaidFramePoints(layout)
-    local orientation = layout["orientation"]
-    local anchor = layout["anchor"]
-    local spacingX = layout["spacingX"]
-    local spacingY = layout["spacingY"]
-    local width, height = unpack(layout["size"])
+function F.GetRaidFramePoints(layout, context)
+    local main = layout["main"] or layout
+    local orientation = main["orientation"]
+    local anchor = main["anchor"]
+    local spacingX = main["spacingX"]
+    local spacingY = main["spacingY"]
+    local width, height
+    if layout["main"] then
+        width, height = F.GetEffectiveMainButtonSize(layout, context)
+    else
+        width, height = unpack(main["size"])
+        if main["autoWidth"] and Cell.vars.currentLayoutTable then
+            width, height = F.GetEffectiveMainButtonSize(Cell.vars.currentLayoutTable, context)
+        end
+    end
 
     local point, anchorPoint, groupAnchorPoint, unitSpacing, groupSpacing, unitSpacingX, unitSpacingY, verticalSpacing, horizontalSpacing, headerPoint, headerColumnAnchorPoint
 
@@ -219,28 +228,28 @@ function F.GetRaidFramePoints(layout)
             unitSpacing = spacingY
             groupSpacing = spacingX
             unitSpacingX, unitSpacingY = spacingX, spacingY
-            verticalSpacing = P.Scale(spacingY) + P.Scale(layout["groupSpacing"]) + P.Scale(height) * 5 + P.Scale(spacingY) * 4
+            verticalSpacing = P.Scale(spacingY) + P.Scale(main["groupSpacing"]) + P.Scale(height) * 5 + P.Scale(spacingY) * 4
         elseif anchor == "BOTTOMRIGHT" then
             point, anchorPoint, groupAnchorPoint = "BOTTOMRIGHT", "TOPRIGHT", "BOTTOMLEFT"
             headerPoint, headerColumnAnchorPoint = "BOTTOM", "RIGHT"
             unitSpacing = spacingY
             groupSpacing = -spacingX
             unitSpacingX, unitSpacingY = spacingX, spacingY
-            verticalSpacing = P.Scale(spacingY) + P.Scale(layout["groupSpacing"]) + P.Scale(height) * 5 + P.Scale(spacingY) * 4
+            verticalSpacing = P.Scale(spacingY) + P.Scale(main["groupSpacing"]) + P.Scale(height) * 5 + P.Scale(spacingY) * 4
         elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint, groupAnchorPoint = "TOPLEFT", "BOTTOMLEFT", "TOPRIGHT"
             headerPoint, headerColumnAnchorPoint = "TOP", "LEFT"
             unitSpacing = -spacingY
             groupSpacing = spacingX
             unitSpacingX, unitSpacingY = spacingX, -spacingY
-            verticalSpacing = P.Scale(-layout["groupSpacing"]) + P.Scale(-height) * 5 + P.Scale(-spacingY) * 5
+            verticalSpacing = P.Scale(-main["groupSpacing"]) + P.Scale(-height) * 5 + P.Scale(-spacingY) * 5
         elseif anchor == "TOPRIGHT" then
             point, anchorPoint, groupAnchorPoint = "TOPRIGHT", "BOTTOMRIGHT", "TOPLEFT"
             headerPoint, headerColumnAnchorPoint = "TOP", "RIGHT"
             unitSpacing = -spacingY
             groupSpacing = -spacingX
             unitSpacingX, unitSpacingY = spacingX, -spacingY
-            verticalSpacing = P.Scale(-spacingY) + P.Scale(-layout["groupSpacing"]) + P.Scale(-height) * 5 + P.Scale(-spacingY) * 4
+            verticalSpacing = P.Scale(-spacingY) + P.Scale(-main["groupSpacing"]) + P.Scale(-height) * 5 + P.Scale(-spacingY) * 4
         end
     else
         if anchor == "BOTTOMLEFT" or anchor == "BOTTOM" then
@@ -249,28 +258,28 @@ function F.GetRaidFramePoints(layout)
             unitSpacing = spacingX
             groupSpacing = spacingY
             unitSpacingX, unitSpacingY = spacingX, spacingY
-            horizontalSpacing = P.Scale(spacingX) + P.Scale(layout["groupSpacing"]) + P.Scale(width) * 5 + P.Scale(spacingX) * 4
+            horizontalSpacing = P.Scale(spacingX) + P.Scale(main["groupSpacing"]) + P.Scale(width) * 5 + P.Scale(spacingX) * 4
         elseif anchor == "BOTTOMRIGHT" then
             point, anchorPoint, groupAnchorPoint = "BOTTOMRIGHT", "BOTTOMLEFT", "TOPRIGHT"
             headerPoint, headerColumnAnchorPoint = "RIGHT", "BOTTOM"
             unitSpacing = -spacingX
             groupSpacing = spacingY
             unitSpacingX, unitSpacingY = -spacingX, spacingY
-            horizontalSpacing = P.Scale(-spacingX) + P.Scale(-layout["groupSpacing"]) + P.Scale(-width) * 5 + P.Scale(-spacingX) * 4
+            horizontalSpacing = P.Scale(-spacingX) + P.Scale(-main["groupSpacing"]) + P.Scale(-width) * 5 + P.Scale(-spacingX) * 4
         elseif anchor == "TOPLEFT" or anchor == "TOP" or anchor == "CENTER" then
             point, anchorPoint, groupAnchorPoint = "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT"
             headerPoint, headerColumnAnchorPoint = "LEFT", "TOP"
             unitSpacing = spacingX
             groupSpacing = -spacingY
             unitSpacingX, unitSpacingY = spacingX, spacingY
-            horizontalSpacing = P.Scale(spacingX) + P.Scale(layout["groupSpacing"]) + P.Scale(width) * 5 + P.Scale(spacingX) * 4
+            horizontalSpacing = P.Scale(spacingX) + P.Scale(main["groupSpacing"]) + P.Scale(width) * 5 + P.Scale(spacingX) * 4
         elseif anchor == "TOPRIGHT" then
             point, anchorPoint, groupAnchorPoint = "TOPRIGHT", "TOPLEFT", "BOTTOMRIGHT"
             headerPoint, headerColumnAnchorPoint = "RIGHT", "TOP"
             unitSpacing = -spacingX
             groupSpacing = -spacingY
             unitSpacingX, unitSpacingY = -spacingX, spacingY
-            horizontalSpacing = P.Scale(-spacingX) + P.Scale(-layout["groupSpacing"]) + P.Scale(-width) * 5 + P.Scale(-spacingX) * 4
+            horizontalSpacing = P.Scale(-spacingX) + P.Scale(-main["groupSpacing"]) + P.Scale(-width) * 5 + P.Scale(-spacingX) * 4
         end
     end
 
@@ -293,7 +302,7 @@ end
 
 local function UpdateHeader(header, layout, which)
     if not which or which == "header" or which == "main-size" or which == "main-power" or which == "groupFilter" or which == "barOrientation" or which == "powerFilter" then
-        local width, height = unpack(layout["main"]["size"])
+        local width, height = F.GetEffectiveMainButtonSize(layout)
 
         for _, b in ipairs(header) do
             if not which or which == "header" or which == "main-size" or which == "groupFilter" then
@@ -364,7 +373,7 @@ local function RaidFrame_UpdateLayout(layout, which)
         end
     end
 
-    local point, anchorPoint, groupAnchorPoint, unitSpacing, groupSpacing, unitSpacingX, unitSpacingY, verticalSpacing, horizontalSpacing, headerPoint, headerColumnAnchorPoint = F.GetRaidFramePoints(layout["main"])
+    local point, anchorPoint, groupAnchorPoint, unitSpacing, groupSpacing, unitSpacingX, unitSpacingY, verticalSpacing, horizontalSpacing, headerPoint, headerColumnAnchorPoint = F.GetRaidFramePoints(layout)
 
     if not which or which == "main-arrangement" or which == "pet-arrangement" or which == "rows_columns" or which == "groupSpacing" or which == "groupFilter" then
         local petSpacingX = layout["pet"]["sameArrangementAsMain"] and unitSpacingX or P.Scale(layout["pet"]["spacingX"])
@@ -385,11 +394,27 @@ local function RaidFrame_UpdateLayout(layout, which)
         end
     end
 
+    local occupiedGroups = {}
+    if layout["main"]["autoWidth"] then
+        for _, group in ipairs(F.GetOccupiedRaidGroups(layout)) do
+            occupiedGroups[group] = true
+        end
+    end
+
     local shownGroups = {}
     for i, isShown in ipairs(layout["groupFilter"]) do
-        if isShown then
+        if isShown and (not layout["main"]["autoWidth"] or occupiedGroups[i]) then
             UpdateHeader(separatedHeaders[i], layout, which)
             tinsert(shownGroups, i)
+        end
+    end
+    if layout["main"]["autoWidth"] and #shownGroups == 0 then
+        for i, isShown in ipairs(layout["groupFilter"]) do
+            if isShown then
+                UpdateHeader(separatedHeaders[i], layout, which)
+                tinsert(shownGroups, i)
+                break
+            end
         end
     end
 
@@ -425,8 +450,8 @@ local function RaidFrame_UpdateLayout(layout, which)
             end
 
             combinedHeader:SetAttribute("unitsPerColumn", layout["main"]["unitsPerColumn"])
-            local clusterW, clusterH = F.GetCombinedRaidClusterSize(layout["main"], F.GetShownRaidUnitCount(layout))
-            local xOff, yOff = F.GetMainMiddleAnchorOffset(layout["main"], point, clusterW, clusterH)
+            local clusterW, clusterH = F.GetCombinedRaidClusterSize(layout, F.GetShownRaidUnitCount(layout))
+            local xOff, yOff = F.GetMainMiddleAnchorOffset(layout, point, clusterW, clusterH)
             combinedHeader:SetPoint(point, xOff, yOff)
 
             raidFrame:SetAttribute("spacing", groupSpacing)
@@ -454,8 +479,8 @@ local function RaidFrame_UpdateLayout(layout, which)
 
     else
         if not which or which == "header" or which == "main-arrangement" or which == "main-size" or which == "rows_columns" or which == "groupSpacing" or which == "groupFilter" then
-            local clusterW, clusterH = F.GetSeparatedRaidClusterSize(layout["main"], #shownGroups)
-            local xOff, yOff = F.GetMainMiddleAnchorOffset(layout["main"], point, clusterW, clusterH)
+            local clusterW, clusterH = F.GetSeparatedRaidClusterSize(layout, #shownGroups)
+            local xOff, yOff = F.GetMainMiddleAnchorOffset(layout, point, clusterW, clusterH)
 
             for i, group in ipairs(shownGroups) do
                 local header = separatedHeaders[group]
@@ -538,9 +563,24 @@ local function RaidFrame_UpdateLayout(layout, which)
         end
 
         -- show/hide groups
-        if not which or which == "header" or which == "groupFilter" then
+        if not which or which == "header" or which == "groupFilter" or which == "main-size" then
+            local occupiedGroups = {}
+            if layout["main"]["autoWidth"] then
+                for _, group in ipairs(F.GetOccupiedRaidGroups(layout)) do
+                    occupiedGroups[group] = true
+                end
+            end
+            local fallbackGroup
+            if layout["main"]["autoWidth"] and not next(occupiedGroups) then
+                for i, isShown in ipairs(layout["groupFilter"]) do
+                    if isShown then
+                        fallbackGroup = i
+                        break
+                    end
+                end
+            end
             for i = 1, 8 do
-                if layout["groupFilter"][i] then
+                if layout["groupFilter"][i] and (not layout["main"]["autoWidth"] or occupiedGroups[i] or i == fallbackGroup) then
                     separatedHeaders[i]:Show()
                 else
                     separatedHeaders[i]:Hide()
@@ -551,7 +591,7 @@ local function RaidFrame_UpdateLayout(layout, which)
 
     -- raid pets
     if not which or strfind(which, "size$") or strfind(which, "power$") or which == "barOrientation" or which == "powerFilter" then
-        local width, height = unpack(layout["main"]["size"])
+        local width, height = F.GetEffectiveMainButtonSize(layout)
 
         for i, arenaPet in ipairs(arenaPetButtons) do
             -- NOTE: SetOrientation BEFORE SetPowerSize
@@ -570,16 +610,40 @@ end
 Cell.RegisterCallback("UpdateLayout", "RaidFrame_UpdateLayout", RaidFrame_UpdateLayout)
 
 local rosterFrame = CreateFrame("Frame")
+local delayedAutoWidthUpdate
 rosterFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
-rosterFrame:SetScript("OnEvent", function()
-    if InCombatLockdown() then return end
+rosterFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+rosterFrame:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_ENABLED" then
+        if delayedAutoWidthUpdate then
+            delayedAutoWidthUpdate = nil
+            rosterFrame:GetScript("OnEvent")(rosterFrame, "GROUP_ROSTER_UPDATE")
+        end
+        return
+    end
+
+    if InCombatLockdown() then
+        local layout = Cell.vars.currentLayoutTable
+        if layout and layout["main"] and layout["main"]["autoWidth"] then
+            delayedAutoWidthUpdate = true
+        end
+        return
+    end
     if Cell.vars.groupType ~= "raid" or Cell.vars.isHidden then return end
     local layout = Cell.vars.currentLayoutTable
-    if not layout or not layout["main"]["combineGroups"] or not F.IsMiddleAnchor(layout["main"]["anchor"]) then return end
+    if not layout then return end
 
-    local point = F.GetRaidFramePoints(layout["main"])
-    local clusterW, clusterH = F.GetCombinedRaidClusterSize(layout["main"], F.GetShownRaidUnitCount(layout))
-    local xOff, yOff = F.GetMainMiddleAnchorOffset(layout["main"], point, clusterW, clusterH)
+    if layout["main"]["autoWidth"] then
+        Cell.Fire("UpdateLayout", Cell.vars.currentLayout, "main-size")
+        Cell.Fire("UpdateLayout", Cell.vars.currentLayout, "main-arrangement")
+        return
+    end
+
+    if not layout["main"]["combineGroups"] or not F.IsMiddleAnchor(layout["main"]["anchor"]) then return end
+
+    local point = F.GetRaidFramePoints(layout)
+    local clusterW, clusterH = F.GetCombinedRaidClusterSize(layout, F.GetShownRaidUnitCount(layout))
+    local xOff, yOff = F.GetMainMiddleAnchorOffset(layout, point, clusterW, clusterH)
     combinedHeader:ClearAllPoints()
     combinedHeader:SetPoint(point, xOff, yOff)
 end)

@@ -3506,6 +3506,13 @@ function F.Revise()
         end
     end
 
+    -- optional auto-expand cell width
+    if CellDB["layouts"] then
+        for _, layout in pairs(CellDB["layouts"]) do
+            F.NormalizeLayoutAutoWidth(layout)
+        end
+    end
+
     CellDB["revise"] = Cell.version
     if CellCharacterDB then
         CellCharacterDB["revise"] = Cell.version
