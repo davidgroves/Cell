@@ -14,6 +14,39 @@ layoutsTab:Hide()
 
 local selectedLayout, selectedLayoutTable
 local selectedPage = "main"
+local previewMode = 0
+
+local function GetRaidPreviewGroupCount()
+    local groupCount = 0
+    for _, isShown in ipairs(selectedLayoutTable["groupFilter"]) do
+        if isShown then
+            groupCount = groupCount + 1
+        end
+    end
+    return max(groupCount, 1)
+end
+
+local function GetLayoutPreviewContext()
+    if previewMode == 1 then
+        return {["groupType"] = "party"}
+    end
+
+    -- Preview OFF still draws the raid arrangement unless you are actually in a raid.
+    -- Using live solo/party column counts here makes each dummy raid cell fill Total Width.
+    if previewMode == 0 and Cell.vars.groupType == "raid" then
+        return nil
+    end
+
+    return {
+        ["groupType"] = "raid",
+        ["groupCount"] = GetRaidPreviewGroupCount(),
+        ["unitCount"] = (selectedLayoutTable["main"]["maxColumns"] or 8) * (selectedLayoutTable["main"]["unitsPerColumn"] or 5),
+    }
+end
+
+local function GetPreviewMainSize()
+    return F.GetEffectiveMainButtonSize(selectedLayoutTable, GetLayoutPreviewContext())
+end
 -------------------------------------------------
 -- preview frame
 -------------------------------------------------
@@ -93,7 +126,7 @@ local function UpdatePreviewButton(which, value)
     end
 
     if not which or which == "size" then
-        P.Size(previewButton, selectedLayoutTable["main"]["size"][1], selectedLayoutTable["main"]["size"][2])
+        P.Size(previewButton, GetPreviewMainSize())
     end
 
     if not which or which == "barOrientation" then
@@ -110,7 +143,6 @@ end
 -------------------------------------------------
 -- layout preview
 -------------------------------------------------
-local previewMode = 0
 local layoutPreview, layoutPreviewAnchor, layoutPreviewName
 
 local desaturation = {
@@ -251,7 +283,8 @@ local function UpdateLayoutPreview()
     end
 
     -- update layoutPreview point
-    P.Size(layoutPreview, selectedLayoutTable["main"]["size"][1], selectedLayoutTable["main"]["size"][2])
+    local previewWidth, previewHeight = GetPreviewMainSize()
+    P.Size(layoutPreview, previewWidth, previewHeight)
     layoutPreview:ClearAllPoints()
     layoutPreviewName:ClearAllPoints()
     if CellDB["general"]["menuPosition"] == "top_bottom" then
@@ -317,7 +350,8 @@ local function UpdateLayoutPreview()
     layoutPreviewName:SetText(L["Layout"]..": "..selectedLayout)
 
     -- re-arrange
-    local point, anchorPoint, groupAnchorPoint, unitSpacing, groupSpacing, _, _, verticalSpacing, horizontalSpacing = F.GetRaidFramePoints(selectedLayoutTable["main"])
+    local previewContext = GetLayoutPreviewContext()
+    local point, anchorPoint, groupAnchorPoint, unitSpacing, groupSpacing, _, _, verticalSpacing, horizontalSpacing = F.GetRaidFramePoints(selectedLayoutTable, previewContext)
 
     if selectedLayoutTable["main"]["combineGroups"] and previewMode ~= 1 then
         -- hide separatedHeaders
@@ -329,13 +363,16 @@ local function UpdateLayoutPreview()
         layoutPreview.combinedHeader:Show()
         layoutPreview.combinedHeader:ClearAllPoints()
         local combinedUnits = selectedLayoutTable["main"]["maxColumns"] * selectedLayoutTable["main"]["unitsPerColumn"]
-        local clusterW, clusterH = F.GetCombinedRaidClusterSize(selectedLayoutTable["main"], combinedUnits)
-        local xOff, yOff = F.GetMainMiddleAnchorOffset(selectedLayoutTable["main"], point, clusterW, clusterH)
+        if previewMode == 0 and selectedLayoutTable["main"]["autoWidth"] and Cell.vars.groupType == "raid" then
+            combinedUnits = F.GetShownRaidUnitCount(selectedLayoutTable)
+        end
+        local clusterW, clusterH = F.GetCombinedRaidClusterSize(selectedLayoutTable, combinedUnits, previewContext)
+        local xOff, yOff = F.GetMainMiddleAnchorOffset(selectedLayoutTable, point, clusterW, clusterH, previewContext)
         layoutPreview.combinedHeader:SetPoint(point, xOff, yOff)
 
         local maxColumns = selectedLayoutTable["main"]["maxColumns"]
         local unitsPerColumn = selectedLayoutTable["main"]["unitsPerColumn"]
-        local units = maxColumns * unitsPerColumn
+        local units = combinedUnits
 
         -- party preview
         -- if previewMode == 1 then
@@ -344,8 +381,8 @@ local function UpdateLayoutPreview()
 
         if selectedLayoutTable["main"]["orientation"] == "vertical" then
             layoutPreview.combinedHeader:SetSize(
-                P.Scale(selectedLayoutTable["main"]["size"][1]) * maxColumns + abs(groupSpacing) * (maxColumns - 1),
-                P.Scale(selectedLayoutTable["main"]["size"][2]) * unitsPerColumn + abs(unitSpacing) * (unitsPerColumn - 1))
+                P.Scale(previewWidth) * maxColumns + abs(groupSpacing) * (maxColumns - 1),
+                P.Scale(previewHeight) * unitsPerColumn + abs(unitSpacing) * (unitsPerColumn - 1))
 
             for i = 1, min(40, units) do
                 local header = layoutPreview.combinedHeader
@@ -361,8 +398,8 @@ local function UpdateLayoutPreview()
             end
         else
             layoutPreview.combinedHeader:SetSize(
-                P.Scale(selectedLayoutTable["main"]["size"][1]) * unitsPerColumn + abs(unitSpacing) * (unitsPerColumn - 1),
-                P.Scale(selectedLayoutTable["main"]["size"][2]) * maxColumns + abs(groupSpacing) * (maxColumns - 1))
+                P.Scale(previewWidth) * unitsPerColumn + abs(unitSpacing) * (unitsPerColumn - 1),
+                P.Scale(previewHeight) * maxColumns + abs(groupSpacing) * (maxColumns - 1))
 
             for i = 1, min(40, units) do
                 local header = layoutPreview.combinedHeader
@@ -380,7 +417,7 @@ local function UpdateLayoutPreview()
 
         -- hide unused
         for i = 1, 40 do
-            P.Size(layoutPreview.combinedHeader[i], selectedLayoutTable["main"]["size"][1], selectedLayoutTable["main"]["size"][2])
+            P.Size(layoutPreview.combinedHeader[i], previewWidth, previewHeight)
             if i > units then
                 layoutPreview.combinedHeader[i]:Hide()
                 layoutPreview.combinedHeader[i].tex:Hide()
@@ -394,9 +431,20 @@ local function UpdateLayoutPreview()
 
     else
         -- update group filter
+        local occupiedPreviewGroups = {}
+        if previewMode == 0 and selectedLayoutTable["main"]["autoWidth"] and Cell.vars.groupType == "raid" then
+            for _, group in ipairs(F.GetOccupiedRaidGroups(selectedLayoutTable)) do
+                occupiedPreviewGroups[group] = true
+            end
+        end
+
         if previewMode ~= 1 then
             for i = 1, 8 do
-                if selectedLayoutTable["groupFilter"][i] then
+                local showGroup = selectedLayoutTable["groupFilter"][i]
+                if showGroup and previewMode == 0 and selectedLayoutTable["main"]["autoWidth"] and Cell.vars.groupType == "raid" then
+                    showGroup = occupiedPreviewGroups[i]
+                end
+                if showGroup then
                     layoutPreview.separatedHeaders[i]:Show()
                 else
                     layoutPreview.separatedHeaders[i]:Hide()
@@ -413,22 +461,35 @@ local function UpdateLayoutPreview()
         local shownGroups = {}
         for i, isShown in ipairs(selectedLayoutTable["groupFilter"]) do
             if isShown then
-                tinsert(shownGroups, i)
+                if previewMode == 0 and selectedLayoutTable["main"]["autoWidth"] and Cell.vars.groupType == "raid" and not occupiedPreviewGroups[i] then
+                    -- skip empty groups so auto-width preview matches live frames
+                else
+                    tinsert(shownGroups, i)
+                end
+            end
+        end
+        if previewMode == 0 and selectedLayoutTable["main"]["autoWidth"] and #shownGroups == 0 then
+            for i, isShown in ipairs(selectedLayoutTable["groupFilter"]) do
+                if isShown then
+                    tinsert(shownGroups, i)
+                    layoutPreview.separatedHeaders[i]:Show()
+                    break
+                end
             end
         end
 
         local groupCount = previewMode == 1 and 1 or #shownGroups
-        local clusterW, clusterH = F.GetSeparatedRaidClusterSize(selectedLayoutTable["main"], groupCount)
-        local xOff, yOff = F.GetMainMiddleAnchorOffset(selectedLayoutTable["main"], point, clusterW, clusterH)
+        local clusterW, clusterH = F.GetSeparatedRaidClusterSize(selectedLayoutTable, groupCount, previewContext)
+        local xOff, yOff = F.GetMainMiddleAnchorOffset(selectedLayoutTable, point, clusterW, clusterH, previewContext)
 
         for i, group in ipairs(shownGroups) do
             local header = layoutPreview.separatedHeaders[group]
             header:ClearAllPoints()
 
             if selectedLayoutTable["main"]["orientation"] == "vertical" then
-                header:SetSize(P.Scale(selectedLayoutTable["main"]["size"][1]), P.Scale(selectedLayoutTable["main"]["size"][2]) * 5 + abs(unitSpacing) * 4)
+                header:SetSize(P.Scale(previewWidth), P.Scale(previewHeight) * 5 + abs(unitSpacing) * 4)
                 for j = 1, 5 do
-                    P.Size(header[j], selectedLayoutTable["main"]["size"][1], selectedLayoutTable["main"]["size"][2])
+                    P.Size(header[j], previewWidth, previewHeight)
                     header[j]:ClearAllPoints()
 
                     if j == 1 then
@@ -452,9 +513,9 @@ local function UpdateLayoutPreview()
                     end
                 end
             else
-                header:SetSize(P.Scale(selectedLayoutTable["main"]["size"][1]) * 5 + abs(unitSpacing) * 4, P.Scale(selectedLayoutTable["main"]["size"][2]))
+                header:SetSize(P.Scale(previewWidth) * 5 + abs(unitSpacing) * 4, P.Scale(previewHeight))
                 for j = 1, 5 do
-                    P.Size(header[j], selectedLayoutTable["main"]["size"][1], selectedLayoutTable["main"]["size"][2])
+                    P.Size(header[j], previewWidth, previewHeight)
                     header[j]:ClearAllPoints()
 
                     if j == 1 then
@@ -590,7 +651,7 @@ local function UpdateNPCPreview()
     -- size
     local width, height
     if selectedLayoutTable["npc"]["sameSizeAsMain"] then
-        width, height = unpack(selectedLayoutTable["main"]["size"])
+        width, height = GetPreviewMainSize()
     else
         width, height = unpack(selectedLayoutTable["npc"]["size"])
     end
@@ -875,7 +936,7 @@ local function UpdatePetPreview()
     -- size
     local width, height
     if selectedLayoutTable["pet"]["sameSizeAsMain"] then
-        width, height = unpack(selectedLayoutTable["main"]["size"])
+        width, height = GetPreviewMainSize()
     else
         width, height = unpack(selectedLayoutTable["pet"]["size"])
     end
@@ -1174,7 +1235,7 @@ local function UpdateSpotlightPreview()
     -- size
     local width, height
     if selectedLayoutTable["spotlight"]["sameSizeAsMain"] then
-        width, height = unpack(selectedLayoutTable["main"]["size"])
+        width, height = GetPreviewMainSize()
     else
         width, height = unpack(selectedLayoutTable["spotlight"]["size"])
     end
@@ -2074,7 +2135,8 @@ end
 -------------------------------------------------
 -- layout setup
 -------------------------------------------------
-local widthSlider, heightSlider, powerSizeSlider
+local widthSlider, heightSlider, powerSizeSlider, maxWidthSlider
+local autoWidthCB
 
 local rcSlider, groupSpacingSlider, unitsSlider
 local orientationDropdown, anchorDropdown, spacingXSlider, spacingYSlider
@@ -2267,7 +2329,12 @@ local function CreateLayoutSetupPane()
 
     -- width
     widthSlider = Cell.CreateSlider(L["Width"], layoutSetupPane, 20, 500, 117, 1, function(value)
-        selectedLayoutTable[selectedPage]["size"][1] = value
+        if widthSlider.ignoreCallback then return end
+        if selectedPage == "main" and selectedLayoutTable["main"]["autoWidth"] then
+            selectedLayoutTable["main"]["totalFramesWidth"] = value
+        else
+            selectedLayoutTable[selectedPage]["size"][1] = value
+        end
         UpdateSize()
     end)
 
@@ -2460,6 +2527,25 @@ local function CreateLayoutSetupPane()
     end)
     hideSelfCB:SetPoint("TOPLEFT", sortByRoleCB, "BOTTOMLEFT", 0, -10)
 
+    -- total frames width
+    autoWidthCB = Cell.CreateCheckButton(pages.main, L["Total Frames Width"], function(checked)
+        selectedLayoutTable["main"]["autoWidth"] = checked
+        if maxWidthSlider then
+            maxWidthSlider:SetEnabled(checked)
+        end
+        LoadPageDB("main")
+        UpdateSize()
+        if selectedLayout == Cell.vars.currentLayout then
+            Cell.Fire("UpdateLayout", selectedLayout, "main-arrangement")
+        end
+    end, L["Set the combined width of all frames and fill that space"])
+    autoWidthCB:SetPoint("LEFT", hideSelfCB.label, "RIGHT", 20, 0)
+
+    maxWidthSlider = Cell.CreateSlider(L["Max Width"], pages.main, 20, 500, 117, 1, function(value)
+        selectedLayoutTable["main"]["maxWidth"] = value
+        UpdateSize()
+    end)
+
     -- rows/columns
     rcSlider = Cell.CreateSlider("", pages.main, 1, 8, 117, 1, function(value)
         if selectedLayoutTable["main"]["orientation"] == "vertical" then
@@ -2479,6 +2565,7 @@ local function CreateLayoutSetupPane()
         UpdateLayoutPreview()
     end)
     rcSlider:SetPoint("TOPLEFT", spacingXSlider, 0, -55)
+    maxWidthSlider:SetPoint("TOPLEFT", rcSlider, 0, -55)
 
     -- group spacing
     groupSpacingSlider = Cell.CreateSlider(L["Group Spacing"], pages.main, 0, 500, 117, 1, function(value)
@@ -2700,10 +2787,14 @@ local function CreateLayoutSetupPane()
             sameSizeAsMainCB:Hide()
             sameArrangementAsMainCB:Hide()
             widthSlider:SetPoint("TOPLEFT", hideSelfCB, 0, -50)
+            if autoWidthCB then autoWidthCB:Show() end
+            if maxWidthSlider then maxWidthSlider:Show() end
         else
             sameSizeAsMainCB:Show()
             sameArrangementAsMainCB:Show()
             widthSlider:SetPoint("TOPLEFT", sameArrangementAsMainCB, 0, -50)
+            if autoWidthCB then autoWidthCB:Hide() end
+            if maxWidthSlider then maxWidthSlider:Hide() end
         end
 
         if tab == "spotlight" then
@@ -2822,11 +2913,37 @@ tips:SetText("|cffababab"..L["Tip: Every layout has its own position setting"])
 -------------------------------------------------
 local init
 
+local function UpdateWidthSliderForPage(page)
+    widthSlider.ignoreCallback = true
+    if page == "main" and selectedLayoutTable["main"]["autoWidth"] then
+        if type(selectedLayoutTable["main"]["totalFramesWidth"]) ~= "number" then
+            selectedLayoutTable["main"]["totalFramesWidth"] = F.GetDefaultTotalFramesWidth(selectedLayoutTable)
+        end
+        widthSlider:SetLabel(L["Total Width"])
+        widthSlider:UpdateMinMaxValues(20, 2000)
+        widthSlider:SetValue(selectedLayoutTable["main"]["totalFramesWidth"])
+    else
+        widthSlider:SetLabel(L["Width"])
+        widthSlider:UpdateMinMaxValues(20, 500)
+        widthSlider:SetValue(selectedLayoutTable[page]["size"][1])
+    end
+    widthSlider.ignoreCallback = nil
+end
+
 LoadPageDB = function(page)
+    F.NormalizeLayoutAutoWidth(selectedLayoutTable)
+
     -- size
-    widthSlider:SetValue(selectedLayoutTable[page]["size"][1])
+    UpdateWidthSliderForPage(page)
     heightSlider:SetValue(selectedLayoutTable[page]["size"][2])
     powerSizeSlider:SetValue(selectedLayoutTable[page]["powerSize"])
+    if page == "main" and autoWidthCB and maxWidthSlider then
+        autoWidthCB:SetChecked(selectedLayoutTable["main"]["autoWidth"])
+        maxWidthSlider:SetValue(selectedLayoutTable["main"]["maxWidth"])
+        maxWidthSlider:SetEnabled(selectedLayoutTable["main"]["autoWidth"])
+        autoWidthCB:Show()
+        maxWidthSlider:Show()
+    end
 
     spacingXSlider:SetValue(selectedLayoutTable[page]["spacingX"])
     spacingYSlider:SetValue(selectedLayoutTable[page]["spacingY"])

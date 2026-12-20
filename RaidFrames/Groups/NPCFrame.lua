@@ -81,7 +81,7 @@ local function ApplyNPCMiddleAnchorOffset()
         spacingY = layout["npc"]["spacingY"]
     end
     if layout["npc"]["sameSizeAsMain"] then
-        width, height = unpack(layout["main"]["size"])
+        width, height = F.GetEffectiveMainButtonSize(layout)
     else
         width, height = unpack(layout["npc"]["size"])
     end
@@ -600,7 +600,7 @@ local function NPCFrame_UpdateLayout(layout, which)
     if not which or strfind(which, "size$") then
         local width, height
         if layout["npc"]["sameSizeAsMain"] then
-            width, height = unpack(layout["main"]["size"])
+            width, height = F.GetEffectiveMainButtonSize(layout)
         else
             width, height = unpack(layout["npc"]["size"])
         end

@@ -849,7 +849,7 @@ local function UpdateLayout(layout, which)
     if not which or strfind(which, "size$") then
         local width, height
         if layout["spotlight"]["sameSizeAsMain"] then
-            width, height = unpack(layout["main"]["size"])
+            width, height = F.GetEffectiveMainButtonSize(layout)
         else
             width, height = unpack(layout["spotlight"]["size"])
         end
@@ -967,8 +967,12 @@ local function UpdateLayout(layout, which)
             else
                 if F.IsMiddleAnchor(anchor) then
                     local sw, sh = spotlightFrame:GetSize()
-                    local bw = layout["spotlight"]["sameSizeAsMain"] and layout["main"]["size"][1] or layout["spotlight"]["size"][1]
-                    local bh = layout["spotlight"]["sameSizeAsMain"] and layout["main"]["size"][2] or layout["spotlight"]["size"][2]
+                    local bw, bh
+                    if layout["spotlight"]["sameSizeAsMain"] then
+                        bw, bh = F.GetEffectiveMainButtonSize(layout)
+                    else
+                        bw, bh = layout["spotlight"]["size"][1], layout["spotlight"]["size"][2]
+                    end
                     local clusterW, clusterH = F.GetRepeatingGroupClusterSize(orientation, bw, bh, spacingX, spacingY, 15, 5)
                     local xOff, yOff = F.GetMiddleAnchorOffset(anchor, point, sw, sh, clusterW, clusterH)
                     f:SetPoint(point, spotlightFrame, point, xOff, yOff)

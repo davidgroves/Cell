@@ -53,6 +53,9 @@ Cell.defaults.layout = {
         ["maxColumns"] = 8,
         ["unitsPerColumn"] = 5,
         ["groupSpacing"] = 0,
+        ["autoWidth"] = false,
+        ["totalFramesWidth"] = 549,
+        ["maxWidth"] = 120,
     },
     ["pet"] = {
         ["soloEnabled"] = true,
