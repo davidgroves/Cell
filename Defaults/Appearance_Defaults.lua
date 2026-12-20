@@ -39,8 +39,8 @@ Cell.defaults.appearance = {
 }
 
 if Cell.isVanilla or Cell.isTBC then
-    -- [3] others' heals (dull green), [4] my heals (bright green), [5] remaining HoTs (duller green)
-    Cell.defaults.appearance["healPrediction"] = {true, true, {0.20, 0.45, 0.20, 0.55}, {0, 1, 0, 0.80}, {0.10, 0.25, 0.10, 0.40}}
+    -- [3] others' heals, [4] my heals, [5] remaining HoTs, [6] barriers
+    Cell.defaults.appearance["healPrediction"] = {true, true, {0.20, 0.45, 0.20, 0.55}, {0, 1, 0, 0.80}, {0.10, 0.25, 0.10, 0.40}, {0.55, 0.75, 1.00, 0.70}}
 end
 
 local buttonStyleIndices = {

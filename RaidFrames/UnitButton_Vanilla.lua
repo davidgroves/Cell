@@ -59,6 +59,7 @@ local UnitAffectingCombat = UnitAffectingCombat
 local UnitInPhase = UnitInPhase
 local UnitBuff = UnitBuff
 local UnitDebuff = UnitDebuff
+local UnitAura = UnitAura
 local IsInRaid = IsInRaid
 local UnitDetailedThreatSituation = UnitDetailedThreatSituation
 local CombatLogGetCurrentEventInfo = CombatLogGetCurrentEventInfo
@@ -1880,6 +1881,12 @@ local function UnitButton_UpdateHealth(self, diff)
     end
 end
 
+local function HideBarrier(button)
+    if button.widgets.incomingHealBarrier then
+        button.widgets.incomingHealBarrier:Hide()
+    end
+end
+
 local function HideHealPredictionSegments(button)
     local segs = button.widgets.incomingHealSegs
     if segs then
@@ -1916,7 +1923,170 @@ local function GetHealPredictionColors()
     local others = hp[3] or {0.20, 0.45, 0.20, 0.55}
     local mine = hp[4] or {0, 1, 0, 0.80}
     local hots = hp[5] or {0.10, 0.25, 0.10, 0.40}
-    return mine, others, hots
+    local barriers = hp[6] or {0.55, 0.75, 1.00, 0.70}
+    return mine, others, hots, barriers
+end
+
+-- Fallback absorb amounts when UnitGetTotalAbsorbs is missing or returns 0.
+local ABSORB_AMOUNTS = {
+    [17] = 48, [592] = 94, [600] = 166, [3747] = 244, [6065] = 312, [6066] = 393,
+    [10898] = 499, [10899] = 622, [10900] = 782, [10901] = 942,
+    [11426] = 454, [13031] = 568, [13032] = 699, [13033] = 826,
+    [1463] = 120, [8494] = 210, [8495] = 300, [10191] = 390, [10192] = 480, [10193] = 570,
+}
+local ABSORB_AMOUNTS_TBC = {
+    [10901] = 963, [25217] = 1143, [25218] = 1265,
+    [13033] = 842, [27134] = 951, [33405] = 1075,
+    [27131] = 715,
+}
+local ABSORB_SPELL_NAMES = {
+    ["Power Word: Shield"] = true,
+    ["Ice Barrier"] = true,
+    ["Mana Shield"] = true,
+}
+
+local function GetAbsorbAmountForSpell(spellId)
+    if not spellId then
+        return 0
+    end
+    if Cell.isTBC and ABSORB_AMOUNTS_TBC[spellId] then
+        return ABSORB_AMOUNTS_TBC[spellId]
+    end
+    return ABSORB_AMOUNTS[spellId] or 0
+end
+
+local function AddAuraAbsorb(total, spellId, name)
+    local amount = GetAbsorbAmountForSpell(spellId)
+    if amount > 0 then
+        return total + amount
+    end
+    if name and ABSORB_SPELL_NAMES[name] then
+        -- Rank unknown: use a visible fallback so the barrier still appears.
+        return total + 1
+    end
+    return total
+end
+
+local function GetBarrierAmount(unit)
+    if not unit then
+        return 0
+    end
+
+    if UnitGetTotalAbsorbs then
+        local ok, total = pcall(UnitGetTotalAbsorbs, unit)
+        if ok and type(total) == "number" and total > 0 then
+            return total
+        end
+    end
+
+    local total = 0
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+        local i = 1
+        while true do
+            local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+            if not ok or type(aura) ~= "table" then
+                break
+            end
+            total = AddAuraAbsorb(total, aura.spellId or aura.spellID, aura.name)
+            i = i + 1
+        end
+        if total > 0 then
+            return total
+        end
+    end
+
+    if C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
+        for spellName in pairs(ABSORB_SPELL_NAMES) do
+            local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, unit, spellName, "HELPFUL")
+            if ok and type(aura) == "table" then
+                total = AddAuraAbsorb(total, aura.spellId or aura.spellID, aura.name or spellName)
+            end
+        end
+        if total > 0 then
+            return total
+        end
+    end
+
+    if UnitAura then
+        for i = 1, 40 do
+            local name, _, _, _, _, _, _, _, _, spellId = UnitAura(unit, i, "HELPFUL")
+            if not name then
+                break
+            end
+            total = AddAuraAbsorb(total, spellId, name)
+        end
+    end
+    return total
+end
+
+local function DrawBarrier(button)
+    local healthTex = button.widgets.healthBar:GetStatusBarTexture()
+    local tex = button.widgets.incomingHealBarrier
+    if not tex then
+        return healthTex, 0
+    end
+
+    UnitButton_UpdateHealthStates(button)
+    local unit = button.states.displayedUnit
+    local healthMax = button.states.healthMax or 0
+    local healthPercent = button.states.healthPercent or 0
+    local amount = GetBarrierAmount(unit)
+    if healthMax <= 0 or amount <= 0 then
+        tex:Hide()
+        return healthTex, 0
+    end
+
+    local healthBar = button.widgets.healthBar
+    local horizontal = button.orientation == "horizontal" or not button.orientation
+    local barSize = horizontal and healthBar:GetWidth() or healthBar:GetHeight()
+    if not barSize or barSize <= 0 then
+        tex:Hide()
+        return healthTex, 0
+    end
+
+    local size = amount / healthMax * barSize
+    local _, _, _, barrierColor = GetHealPredictionColors()
+    P.ClearPoints(tex)
+
+    if healthPercent >= 1 then
+        -- Full health: overlay the barrier on the end of the health bar.
+        if size > barSize then
+            size = barSize
+        end
+        if size < 0.01 then
+            size = 0.01
+        end
+        if horizontal then
+            P.Point(tex, "TOPRIGHT", healthBar, "TOPRIGHT")
+            P.Point(tex, "BOTTOMRIGHT", healthBar, "BOTTOMRIGHT")
+            tex:SetWidth(size)
+        else
+            P.Point(tex, "TOPLEFT", healthBar, "TOPLEFT")
+            P.Point(tex, "TOPRIGHT", healthBar, "TOPRIGHT")
+            tex:SetHeight(size)
+        end
+    else
+        local remaining = barSize * (1 - healthPercent)
+        if size > remaining then
+            size = remaining
+        end
+        if size < 0.01 then
+            size = 0.01
+        end
+        if horizontal then
+            P.Point(tex, "TOPLEFT", healthTex, "TOPRIGHT")
+            P.Point(tex, "BOTTOMLEFT", healthTex, "BOTTOMRIGHT")
+            tex:SetWidth(size)
+        else
+            P.Point(tex, "BOTTOMLEFT", healthTex, "TOPLEFT")
+            P.Point(tex, "BOTTOMRIGHT", healthTex, "TOPRIGHT")
+            tex:SetHeight(size)
+        end
+    end
+
+    tex:SetVertexColor(barrierColor[1], barrierColor[2], barrierColor[3], barrierColor[4])
+    tex:Show()
+    return tex, size
 end
 
 -- Tick intervals for LibHealPredict tracked HoTs. Amounts come from the library after ScanAuras.
@@ -1927,6 +2097,29 @@ local MEND_PET_SPELLS = {
     [136] = true, [3111] = true, [3661] = true, [3662] = true,
     [13542] = true, [13543] = true, [13544] = true,
 }
+local HOT_DEFAULT_DURATION = {
+    [33763] = 7, -- Lifebloom
+}
+local function GetHotDefaultDuration(spellId)
+    if MEND_PET_SPELLS[spellId] then
+        return Cell.isTBC and 15 or 5
+    end
+    if HOT_DEFAULT_DURATION[spellId] then
+        return HOT_DEFAULT_DURATION[spellId]
+    end
+    -- Renew 15s, Rejuvenation 12s, Regrowth HoT 21s
+    if spellId == 774 or spellId == 1058 or spellId == 1430 or spellId == 2090 or spellId == 2091 or spellId == 3627
+        or spellId == 8910 or spellId == 9839 or spellId == 9840 or spellId == 9841 or spellId == 25299
+        or spellId == 26981 or spellId == 26982 then
+        return 12
+    end
+    if spellId == 8936 or spellId == 8938 or spellId == 8939 or spellId == 8940 or spellId == 8941 or spellId == 9750
+        or spellId == 9856 or spellId == 9857 or spellId == 9858 or spellId == 9889 or spellId == 25297 or spellId == 26978 then
+        return 21
+    end
+    return 15
+end
+
 local HOT_BASE_TICK = {
     [139] = 9, [6074] = 20, [6075] = 35, [6076] = 49, [6077] = 63, [6078] = 80,
     [10927] = 102, [10928] = 130, [10929] = 162, [25315] = 194, [22009] = 13,
@@ -1977,6 +2170,7 @@ local function DrawHealPredictionSegments(button, segments, hotAmount)
     local healthBar = button.widgets.healthBar
     local healthPercent = button.states.healthPercent or 0
     local healthMax = button.states.healthMax or 0
+    local barrierTex, barrierSize = DrawBarrier(button)
     if healthMax <= 0 or healthPercent >= 1 then
         HideHealPredictionSegments(button)
         return
@@ -1984,15 +2178,14 @@ local function DrawHealPredictionSegments(button, segments, hotAmount)
 
     local horizontal = button.orientation == "horizontal" or not button.orientation
     local barSize = horizontal and healthBar:GetWidth() or healthBar:GetHeight()
-    local remaining = barSize * (1 - healthPercent)
+    local remaining = barSize * (1 - healthPercent) - (barrierSize or 0)
     if remaining <= 0 then
         HideHealPredictionSegments(button)
         return
     end
 
     local mineColor, othersColor, hotColor = GetHealPredictionColors()
-    local healthTex = healthBar:GetStatusBarTexture()
-    local prev = healthTex
+    local prev = barrierTex or healthBar:GetStatusBarTexture()
     local drawn = 0
 
     for i = 1, #segments do
@@ -2053,7 +2246,7 @@ local function CollectHealPredictionSegments(unit, guid)
     if HealPredict then
         local destGUID = guid or UnitGUID(unit)
         local destUnit = (destGUID and HealPredict.GetUnitForGUID and HealPredict:GetUnitForGUID(destGUID)) or unit
-        if destUnit then
+        if destUnit and UnitAura then
             HealPredict:ScanAuras(destUnit)
         end
         if destGUID and destUnit then
@@ -2121,31 +2314,187 @@ local function CollectHealPredictionSegments(unit, guid)
     return healSegmentScratch
 end
 
-local function GetRemainingHotHealing(unit)
-    if not HealPredict or not unit then
+local function IsTrackedHotSpell(spellId)
+    if HealPredict and HealPredict.IsTrackedHotSpell then
+        return HealPredict:IsTrackedHotSpell(spellId)
+    end
+    return HOT_BASE_TICK[spellId] ~= nil
+end
+
+local hotSpellIdByName
+local HOT_SPELL_NAMES = {"Renew", "Rejuvenation", "Regrowth", "Lifebloom", "Mend Pet"}
+
+local function GetHotSpellName(spellId)
+    if C_Spell and C_Spell.GetSpellName then
+        local name = C_Spell.GetSpellName(spellId)
+        if name then
+            return name
+        end
+    end
+    if GetSpellInfo then
+        return GetSpellInfo(spellId)
+    end
+end
+
+local function EnsureHotSpellNames()
+    if hotSpellIdByName then
+        return
+    end
+    hotSpellIdByName = {}
+    for id in pairs(HOT_BASE_TICK) do
+        local spellName = GetHotSpellName(id)
+        if spellName and not hotSpellIdByName[spellName] then
+            hotSpellIdByName[spellName] = id
+        end
+    end
+    for i = 1, #HOT_SPELL_NAMES do
+        local spellName = HOT_SPELL_NAMES[i]
+        if not hotSpellIdByName[spellName] then
+            hotSpellIdByName[spellName] = true
+        end
+    end
+end
+
+local function ResolveHotSpellId(spellId, name)
+    if spellId and IsTrackedHotSpell(spellId) then
+        return spellId
+    end
+    if not name then
+        return nil
+    end
+    EnsureHotSpellNames()
+    local mapped = hotSpellIdByName[name]
+    if type(mapped) == "number" and IsTrackedHotSpell(mapped) then
+        return mapped
+    end
+    -- Name matched a tracked HoT, but the aura spellId was missing or unknown.
+    if mapped then
+        for id in pairs(HOT_BASE_TICK) do
+            if GetHotSpellName(id) == name then
+                return id
+            end
+        end
+    end
+    return nil
+end
+
+local function AddHotRemaining(total, spellId, expirationTime, duration, now, name)
+    spellId = ResolveHotSpellId(spellId, name)
+    if not spellId then
+        return total
+    end
+
+    -- A real expiration sits on the GetTime() clock. Small values are leftover
+    -- durations from a mismatched aura unpack, not expiry timestamps.
+    if expirationTime and expirationTime > now then
+        -- still active
+    elseif expirationTime and expirationTime > 1000 and expirationTime <= now then
+        return total
+    end
+
+    local remaining = duration
+    if expirationTime and expirationTime > now then
+        remaining = expirationTime - now
+    elseif not remaining or remaining <= 0 then
+        -- Classic often omits duration/expiration for non-player units.
+        remaining = GetHotDefaultDuration(spellId)
+    end
+    if not remaining or remaining <= 0 then
+        return total
+    end
+
+    local interval = GetHotTickInterval(spellId)
+    local ticks = math.ceil(remaining / interval - 0.001)
+    if ticks < 1 then
+        ticks = 1
+    end
+    local tickAmount = hotTickAmountBySpell[spellId] or HOT_BASE_TICK[spellId] or 0
+    if tickAmount <= 0 then
+        -- Name fallback can land on a different rank than the live aura.
+        tickAmount = HOT_BASE_TICK[spellId] or 1
+    end
+    if tickAmount > 0 then
+        total = total + ticks * tickAmount
+    end
+    return total
+end
+
+local function ScanHotAurasByIndex(unit, now)
+    local total = 0
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then
         return 0
     end
 
-    local total = 0
-    local now = GetTime()
     local i = 1
     while true do
-        local name, _, _, _, _, expirationTime, _, _, _, spellId = UnitAura(unit, i, "HELPFUL")
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+        if not ok or type(aura) ~= "table" then
+            break
+        end
+        total = AddHotRemaining(total, aura.spellId or aura.spellID, aura.expirationTime, aura.duration, now, aura.name)
+        i = i + 1
+    end
+    return total
+end
+
+local function ScanHotAurasByName(unit, now)
+    local total = 0
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName) then
+        return 0
+    end
+
+    EnsureHotSpellNames()
+    for spellName in pairs(hotSpellIdByName) do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, unit, spellName, "HELPFUL")
+        if ok and type(aura) == "table" then
+            total = AddHotRemaining(total, aura.spellId or aura.spellID, aura.expirationTime, aura.duration, now, aura.name or spellName)
+        end
+    end
+    return total
+end
+
+local function ScanHotAurasByUnitAura(unit, now)
+    local total = 0
+    local auraFunc = UnitAura or UnitBuff
+    if not auraFunc then
+        return 0
+    end
+
+    for i = 1, 40 do
+        -- Same order ShadowedUF uses on this client:
+        -- name, icon, count, dispelType, duration, expirationTime, source, ..., spellId
+        local name, _, _, _, duration, expirationTime, _, _, _, spellId
+        if auraFunc == UnitAura then
+            name, _, _, _, duration, expirationTime, _, _, _, spellId = UnitAura(unit, i, "HELPFUL")
+        else
+            name, _, _, _, duration, expirationTime, _, _, _, spellId = UnitBuff(unit, i)
+        end
         if not name then
             break
         end
-        if spellId and HealPredict:IsTrackedHotSpell(spellId) and expirationTime and expirationTime > now then
-            local interval = GetHotTickInterval(spellId)
-            local ticks = math.ceil((expirationTime - now) / interval - 0.001)
-            if ticks < 1 then
-                ticks = 1
-            end
-            local tickAmount = hotTickAmountBySpell[spellId] or HOT_BASE_TICK[spellId] or 0
-            if tickAmount > 0 then
-                total = total + ticks * tickAmount
-            end
+        total = AddHotRemaining(total, spellId, expirationTime, duration, now, name)
+    end
+    return total
+end
+
+local function GetRemainingHotHealing(unit)
+    if not unit then
+        return 0
+    end
+
+    local now = GetTime()
+    local total = ScanHotAurasByIndex(unit, now)
+    if total <= 0 then
+        total = ScanHotAurasByName(unit, now)
+    end
+    if total <= 0 then
+        total = ScanHotAurasByUnitAura(unit, now)
+    end
+    if total <= 0 then
+        -- LibHealPredict already saw a HoT tick for this unit.
+        for spellId in pairs(hotTickAmountBySpell) do
+            total = AddHotRemaining(total, spellId, 0, 0, now)
         end
-        i = i + 1
     end
     return total
 end
@@ -2156,6 +2505,7 @@ local function UnitButton_UpdateHealPrediction(self)
     end
     if not predictionEnabled then
         HideHealPredictionSegments(self)
+        HideBarrier(self)
         return
     end
 
@@ -2166,8 +2516,13 @@ local function UnitButton_UpdateHealPrediction(self)
         return
     end
 
+    DrawBarrier(self)
+
     local segments = CollectHealPredictionSegments(unit, self.__displayedGuid or UnitGUID(unit))
-    local hotAmount = GetRemainingHotHealing(unit)
+    local ok, hotAmount = pcall(GetRemainingHotHealing, unit)
+    if not ok then
+        hotAmount = 0
+    end
     if #segments == 0 and hotAmount <= 0 then
         HideHealPredictionSegments(self)
         return
@@ -2669,7 +3024,7 @@ local function UnitButton_OnEvent(self, event, unit)
 
         elseif event == "UNIT_AURA" then
             UnitButton_UpdateAuras(self)
-            if HealPredict and self.states.displayedUnit then
+            if HealPredict and UnitAura and self.states.displayedUnit then
                 HealPredict:ScanAuras(self.states.displayedUnit)
             end
             UnitButton_UpdateHealPrediction(self)
@@ -2948,6 +3303,9 @@ function B.UpdateShields(button)
     if type(CellDB["appearance"]["healPrediction"][5]) ~= "table" then
         CellDB["appearance"]["healPrediction"][5] = {0.10, 0.25, 0.10, 0.40}
     end
+    if type(CellDB["appearance"]["healPrediction"][6]) ~= "table" then
+        CellDB["appearance"]["healPrediction"][6] = {0.55, 0.75, 1.00, 0.70}
+    end
     UnitButton_UpdateHealPrediction(button)
 end
 
@@ -2964,6 +3322,9 @@ function B.SetTexture(button, tex)
     end
     if button.widgets.incomingHealHot then
         button.widgets.incomingHealHot:SetTexture(tex)
+    end
+    if button.widgets.incomingHealBarrier then
+        button.widgets.incomingHealBarrier:SetTexture(tex)
     end
     if button.widgets.incomingHealSegs then
         for i = 1, #button.widgets.incomingHealSegs do
@@ -3015,6 +3376,9 @@ function B.SetOrientation(button, orientation, rotateTexture)
         if button.widgets.incomingHealHot then
             F.RotateTexture(button.widgets.incomingHealHot, 90)
         end
+        if button.widgets.incomingHealBarrier then
+            F.RotateTexture(button.widgets.incomingHealBarrier, 90)
+        end
         if button.widgets.incomingHealSegs then
             for i = 1, #button.widgets.incomingHealSegs do
                 F.RotateTexture(button.widgets.incomingHealSegs[i], 90)
@@ -3030,6 +3394,9 @@ function B.SetOrientation(button, orientation, rotateTexture)
         end
         if button.widgets.incomingHealHot then
             F.RotateTexture(button.widgets.incomingHealHot, 0)
+        end
+        if button.widgets.incomingHealBarrier then
+            F.RotateTexture(button.widgets.incomingHealBarrier, 0)
         end
         if button.widgets.incomingHealSegs then
             for i = 1, #button.widgets.incomingHealSegs do
@@ -3056,21 +3423,58 @@ function B.SetOrientation(button, orientation, rotateTexture)
         P.Point(gapTexture, "BOTTOMRIGHT", powerBar, "TOPRIGHT")
         P.Height(gapTexture, CELL_BORDER_SIZE)
 
+        -- barrier sits directly on the health bar; heals stack after it
+        local incomingHealBarrier = button.widgets.incomingHealBarrier
+        if incomingHealBarrier then
+            P.ClearPoints(incomingHealBarrier)
+            P.Point(incomingHealBarrier, "TOPLEFT", healthBar:GetStatusBarTexture(), "TOPRIGHT")
+            P.Point(incomingHealBarrier, "BOTTOMLEFT", healthBar:GetStatusBarTexture(), "BOTTOMRIGHT")
+            function incomingHealBarrier:SetValue(absorbPercent)
+                local barWidth = healthBar:GetWidth()
+                local absorbWidth = absorbPercent * barWidth
+                local lostHealthWidth = barWidth * (1 - button.states.healthPercent)
+                if button.states.healthPercent >= 1 then
+                    if absorbWidth > barWidth then
+                        absorbWidth = barWidth
+                    end
+                    P.ClearPoints(incomingHealBarrier)
+                    P.Point(incomingHealBarrier, "TOPRIGHT", healthBar, "TOPRIGHT")
+                    P.Point(incomingHealBarrier, "BOTTOMRIGHT", healthBar, "BOTTOMRIGHT")
+                    incomingHealBarrier:SetWidth(absorbWidth)
+                    incomingHealBarrier:Show()
+                    return
+                end
+                P.ClearPoints(incomingHealBarrier)
+                P.Point(incomingHealBarrier, "TOPLEFT", healthBar:GetStatusBarTexture(), "TOPRIGHT")
+                P.Point(incomingHealBarrier, "BOTTOMLEFT", healthBar:GetStatusBarTexture(), "BOTTOMRIGHT")
+                if lostHealthWidth <= 0 then
+                    incomingHealBarrier:Hide()
+                else
+                    if absorbWidth > lostHealthWidth then
+                        absorbWidth = lostHealthWidth
+                    end
+                    incomingHealBarrier:SetWidth(absorbWidth)
+                    incomingHealBarrier:Show()
+                end
+            end
+        end
+
         -- update incomingHeal
         P.ClearPoints(incomingHeal)
-        P.Point(incomingHeal, "TOPLEFT", healthBar:GetStatusBarTexture(), "TOPRIGHT")
-        P.Point(incomingHeal, "BOTTOMLEFT", healthBar:GetStatusBarTexture(), "BOTTOMRIGHT")
+        P.Point(incomingHeal, "TOPLEFT", incomingHealBarrier or healthBar:GetStatusBarTexture(), "TOPRIGHT")
+        P.Point(incomingHeal, "BOTTOMLEFT", incomingHealBarrier or healthBar:GetStatusBarTexture(), "BOTTOMRIGHT")
         function incomingHeal:SetValue(incomingPercent)
             local barWidth = healthBar:GetWidth()
             local incomingHealWidth = incomingPercent * barWidth
-            local lostHealthWidth = barWidth * (1 - button.states.healthPercent)
+            local barrierWidth = (incomingHealBarrier and incomingHealBarrier:IsShown() and button.states.healthPercent < 1) and incomingHealBarrier:GetWidth() or 0
+            local lostHealthWidth = barWidth * (1 - button.states.healthPercent) - barrierWidth
 
             -- print(incomingPercent, barWidth, incomingHealWidth, lostHealthWidth)
             -- FIXME: if incomingPercent is a very tiny number, like 0.005
             -- P.Scale(incomingHealWidth) ==> 0
             --! if width is set to 0, then the ACTUAL width may be 256!!!
 
-            if lostHealthWidth == 0 then
+            if lostHealthWidth <= 0 then
                 incomingHeal:Hide()
             else
                 if lostHealthWidth > incomingHealWidth then
@@ -3090,7 +3494,8 @@ function B.SetOrientation(button, orientation, rotateTexture)
             function incomingHealMine:SetValue(incomingPercent)
                 local barWidth = healthBar:GetWidth()
                 local incomingHealWidth = incomingPercent * barWidth
-                local lostHealthWidth = barWidth * (1 - button.states.healthPercent) - incomingHeal:GetWidth()
+                local barrierWidth = (incomingHealBarrier and incomingHealBarrier:IsShown() and button.states.healthPercent < 1) and incomingHealBarrier:GetWidth() or 0
+                local lostHealthWidth = barWidth * (1 - button.states.healthPercent) - barrierWidth - incomingHeal:GetWidth()
                 if lostHealthWidth <= 0 or not incomingHeal:IsShown() then
                     incomingHealMine:Hide()
                 else
@@ -3112,7 +3517,8 @@ function B.SetOrientation(button, orientation, rotateTexture)
             function incomingHealHot:SetValue(incomingPercent)
                 local barWidth = healthBar:GetWidth()
                 local incomingHealWidth = incomingPercent * barWidth
-                local used = (incomingHeal:IsShown() and incomingHeal:GetWidth() or 0) + ((incomingHealMine and incomingHealMine:IsShown()) and incomingHealMine:GetWidth() or 0)
+                local barrierWidth = (incomingHealBarrier and incomingHealBarrier:IsShown() and button.states.healthPercent < 1) and incomingHealBarrier:GetWidth() or 0
+                local used = barrierWidth + (incomingHeal:IsShown() and incomingHeal:GetWidth() or 0) + ((incomingHealMine and incomingHealMine:IsShown()) and incomingHealMine:GetWidth() or 0)
                 local lostHealthWidth = barWidth * (1 - button.states.healthPercent) - used
                 if lostHealthWidth <= 0 then
                     incomingHealHot:Hide()
@@ -3164,16 +3570,52 @@ function B.SetOrientation(button, orientation, rotateTexture)
             P.Height(gapTexture, CELL_BORDER_SIZE)
         end
 
+        local incomingHealBarrier = button.widgets.incomingHealBarrier
+        if incomingHealBarrier then
+            P.ClearPoints(incomingHealBarrier)
+            P.Point(incomingHealBarrier, "BOTTOMLEFT", healthBar:GetStatusBarTexture(), "TOPLEFT")
+            P.Point(incomingHealBarrier, "BOTTOMRIGHT", healthBar:GetStatusBarTexture(), "TOPRIGHT")
+            function incomingHealBarrier:SetValue(absorbPercent)
+                local barHeight = healthBar:GetHeight()
+                local absorbHeight = absorbPercent * barHeight
+                local lostHealthHeight = barHeight * (1 - button.states.healthPercent)
+                if button.states.healthPercent >= 1 then
+                    if absorbHeight > barHeight then
+                        absorbHeight = barHeight
+                    end
+                    P.ClearPoints(incomingHealBarrier)
+                    P.Point(incomingHealBarrier, "TOPLEFT", healthBar, "TOPLEFT")
+                    P.Point(incomingHealBarrier, "TOPRIGHT", healthBar, "TOPRIGHT")
+                    incomingHealBarrier:SetHeight(absorbHeight)
+                    incomingHealBarrier:Show()
+                    return
+                end
+                P.ClearPoints(incomingHealBarrier)
+                P.Point(incomingHealBarrier, "BOTTOMLEFT", healthBar:GetStatusBarTexture(), "TOPLEFT")
+                P.Point(incomingHealBarrier, "BOTTOMRIGHT", healthBar:GetStatusBarTexture(), "TOPRIGHT")
+                if lostHealthHeight <= 0 then
+                    incomingHealBarrier:Hide()
+                else
+                    if absorbHeight > lostHealthHeight then
+                        absorbHeight = lostHealthHeight
+                    end
+                    incomingHealBarrier:SetHeight(absorbHeight)
+                    incomingHealBarrier:Show()
+                end
+            end
+        end
+
         -- update incomingHeal
         P.ClearPoints(incomingHeal)
-        P.Point(incomingHeal, "BOTTOMLEFT", healthBar:GetStatusBarTexture(), "TOPLEFT")
-        P.Point(incomingHeal, "BOTTOMRIGHT", healthBar:GetStatusBarTexture(), "TOPRIGHT")
+        P.Point(incomingHeal, "BOTTOMLEFT", incomingHealBarrier or healthBar:GetStatusBarTexture(), "TOPLEFT")
+        P.Point(incomingHeal, "BOTTOMRIGHT", incomingHealBarrier or healthBar:GetStatusBarTexture(), "TOPRIGHT")
         function incomingHeal:SetValue(incomingPercent)
             local barHeight = healthBar:GetHeight()
             local incomingHealHeight = incomingPercent * barHeight
-            local lostHealthHeight = barHeight * (1 - button.states.healthPercent)
+            local barrierHeight = (incomingHealBarrier and incomingHealBarrier:IsShown() and button.states.healthPercent < 1) and incomingHealBarrier:GetHeight() or 0
+            local lostHealthHeight = barHeight * (1 - button.states.healthPercent) - barrierHeight
 
-            if lostHealthHeight == 0 then
+            if lostHealthHeight <= 0 then
                 incomingHeal:Hide()
             else
                 if lostHealthHeight > incomingHealHeight then
@@ -3193,7 +3635,8 @@ function B.SetOrientation(button, orientation, rotateTexture)
             function incomingHealMine:SetValue(incomingPercent)
                 local barHeight = healthBar:GetHeight()
                 local incomingHealHeight = incomingPercent * barHeight
-                local lostHealthHeight = barHeight * (1 - button.states.healthPercent) - incomingHeal:GetHeight()
+                local barrierHeight = (incomingHealBarrier and incomingHealBarrier:IsShown() and button.states.healthPercent < 1) and incomingHealBarrier:GetHeight() or 0
+                local lostHealthHeight = barHeight * (1 - button.states.healthPercent) - barrierHeight - incomingHeal:GetHeight()
                 if lostHealthHeight <= 0 or not incomingHeal:IsShown() then
                     incomingHealMine:Hide()
                 else
@@ -3215,7 +3658,8 @@ function B.SetOrientation(button, orientation, rotateTexture)
             function incomingHealHot:SetValue(incomingPercent)
                 local barHeight = healthBar:GetHeight()
                 local incomingHealHeight = incomingPercent * barHeight
-                local used = (incomingHeal:IsShown() and incomingHeal:GetHeight() or 0) + ((incomingHealMine and incomingHealMine:IsShown()) and incomingHealMine:GetHeight() or 0)
+                local barrierHeight = (incomingHealBarrier and incomingHealBarrier:IsShown() and button.states.healthPercent < 1) and incomingHealBarrier:GetHeight() or 0
+                local used = barrierHeight + (incomingHeal:IsShown() and incomingHeal:GetHeight() or 0) + ((incomingHealMine and incomingHealMine:IsShown()) and incomingHealMine:GetHeight() or 0)
                 local lostHealthHeight = barHeight * (1 - button.states.healthPercent) - used
                 if lostHealthHeight <= 0 then
                     incomingHealHot:Hide()
@@ -3412,6 +3856,9 @@ function B.UpdatePixelPerfect(button, updateIndicators)
     if button.widgets.incomingHealHot then
         P.Repoint(button.widgets.incomingHealHot)
     end
+    if button.widgets.incomingHealBarrier then
+        P.Repoint(button.widgets.incomingHealBarrier)
+    end
     P.Repoint(button.widgets.damageFlashTex)
     if not button.isPreview then
         UnitButton_UpdateHealPrediction(button)
@@ -3537,6 +3984,12 @@ function CellUnitButton_OnLoad(button)
     incomingHealHot:SetTexture(Cell.vars.texture)
     incomingHealHot:Hide()
     incomingHealHot.SetValue = DumbFunc
+
+    local incomingHealBarrier = healthBar:CreateTexture(name.."IncomingHealBarBarrier", "ARTWORK", nil, -5)
+    button.widgets.incomingHealBarrier = incomingHealBarrier
+    incomingHealBarrier:SetTexture(Cell.vars.texture)
+    incomingHealBarrier:Hide()
+    incomingHealBarrier.SetValue = DumbFunc
 
     button.widgets.incomingHealSegs = {incomingHeal}
 

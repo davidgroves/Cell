@@ -3501,6 +3501,9 @@ function F.Revise()
         if type(hp) == "table" and type(hp[5]) ~= "table" then
             hp[5] = {0.10, 0.25, 0.10, 0.40}
         end
+        if type(hp) == "table" and type(hp[6]) ~= "table" then
+            hp[6] = {0.55, 0.75, 1.00, 0.70}
+        end
     end
 
     CellDB["revise"] = Cell.version
