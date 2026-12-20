@@ -17,3 +17,5 @@ Libs/*
 !Libs/LoadLibs.xml
 !Libs/LoadLibs_Classic.xml
 !Libs/LibTranslit-1.0
+!Libs/LibHealPredict-1.1
+!Libs/LibHealPredict-1.1/**

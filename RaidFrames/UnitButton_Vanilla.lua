@@ -14,6 +14,9 @@ local P = Cell.pixelPerfectFuncs
 local A = Cell.animations
 
 local HealComm
+local HealPredict = LibStub and LibStub("LibHealPredict-1.1", true)
+local MAX_HEAL_SEGMENTS = 8
+local healSegmentScratch = {}
 
 CELL_FADE_OUT_HEALTH_PERCENT = nil
 
@@ -1877,40 +1880,216 @@ local function UnitButton_UpdateHealth(self, diff)
     end
 end
 
-local CELL_USE_LIBHEALCOMM = false
+local function HideHealPredictionSegments(button)
+    local segs = button.widgets.incomingHealSegs
+    if segs then
+        for i = 1, #segs do
+            segs[i]:Hide()
+        end
+    elseif button.widgets.incomingHeal then
+        button.widgets.incomingHeal:Hide()
+    end
+    if button.widgets.incomingHealMine then
+        button.widgets.incomingHealMine:Hide()
+    end
+end
+
+local function GetHealPredictionSegment(button, index)
+    local segs = button.widgets.incomingHealSegs
+    if not segs[index] then
+        local tex = button.widgets.healthBar:CreateTexture(nil, "ARTWORK", nil, -6)
+        tex:SetTexture(Cell.vars.texture or button.widgets.incomingHeal:GetTexture())
+        if button._healPredictionRotated then
+            F.RotateTexture(tex, 90)
+        end
+        tex:Hide()
+        segs[index] = tex
+    end
+    return segs[index]
+end
+
+local function GetHealPredictionColors()
+    local hp = CellDB["appearance"]["healPrediction"]
+    local others = hp[3] or {0.20, 0.45, 0.20, 0.55}
+    local mine = hp[4] or {0, 1, 0, 0.80}
+    return mine, others
+end
+
+local function DrawHealPredictionSegments(button, segments)
+    UnitButton_UpdateHealthStates(button)
+
+    local healthBar = button.widgets.healthBar
+    local healthPercent = button.states.healthPercent or 0
+    local healthMax = button.states.healthMax or 0
+    if healthMax <= 0 or healthPercent >= 1 then
+        HideHealPredictionSegments(button)
+        return
+    end
+
+    local horizontal = button.orientation == "horizontal" or not button.orientation
+    local barSize = horizontal and healthBar:GetWidth() or healthBar:GetHeight()
+    local remaining = barSize * (1 - healthPercent)
+    if remaining <= 0 then
+        HideHealPredictionSegments(button)
+        return
+    end
+
+    local mineColor, othersColor = GetHealPredictionColors()
+    local healthTex = healthBar:GetStatusBarTexture()
+    local prev = healthTex
+    local drawn = 0
+
+    for i = 1, #segments do
+        local amount = segments[i].amount or 0
+        if amount > 0 and remaining > 0 then
+            drawn = drawn + 1
+            local tex = GetHealPredictionSegment(button, drawn)
+            local size = amount / healthMax * barSize
+            if size > remaining then
+                size = remaining
+            end
+            if size < 0.01 then
+                size = 0.01
+            end
+
+            P.ClearPoints(tex)
+            if horizontal then
+                P.Point(tex, "TOPLEFT", prev, "TOPRIGHT")
+                P.Point(tex, "BOTTOMLEFT", prev, "BOTTOMRIGHT")
+                tex:SetWidth(size)
+            else
+                P.Point(tex, "BOTTOMLEFT", prev, "TOPLEFT")
+                P.Point(tex, "BOTTOMRIGHT", prev, "TOPRIGHT")
+                tex:SetHeight(size)
+            end
+
+            local color = segments[i].isMine and mineColor or othersColor
+            tex:SetVertexColor(color[1], color[2], color[3], color[4])
+            tex:Show()
+            prev = tex
+            remaining = remaining - size
+        end
+        if drawn >= MAX_HEAL_SEGMENTS or remaining <= 0 then
+            break
+        end
+    end
+
+    local segs = button.widgets.incomingHealSegs
+    for i = drawn + 1, #segs do
+        segs[i]:Hide()
+    end
+    if button.widgets.incomingHealMine then
+        button.widgets.incomingHealMine:Hide()
+    end
+
+    if drawn == 0 then
+        HideHealPredictionSegments(button)
+    end
+end
+
+local function AddNativeHealPredictionSegments(unit)
+    local mine = UnitGetIncomingHeals(unit, "player") or 0
+    local total = UnitGetIncomingHeals(unit) or 0
+    local others = total - mine
+    if others < 0 then others = 0 end
+    if others > 0 then
+        healSegmentScratch[#healSegmentScratch + 1] = {amount = others, endTime = 0, isMine = false}
+    end
+    if mine > 0 then
+        healSegmentScratch[#healSegmentScratch + 1] = {amount = mine, endTime = GetTime(), isMine = true}
+    elseif total > 0 and others == 0 then
+        healSegmentScratch[#healSegmentScratch + 1] = {amount = total, endTime = GetTime(), isMine = true}
+    end
+end
+
+local function CollectHealPredictionSegments(unit, guid)
+    wipe(healSegmentScratch)
+
+    if HealPredict then
+        local destGUID = guid or UnitGUID(unit)
+        local destUnit = (destGUID and HealPredict.GetUnitForGUID and HealPredict:GetUnitForGUID(destGUID)) or unit
+        if destGUID and destUnit then
+            local raw = HealPredict:GetSegments(destGUID, destUnit)
+            if raw then
+                -- GetSegments reuses one table; copy before any later library call.
+                local copied = {}
+                for i = 1, #raw do
+                    local seg = raw[i]
+                    if seg and (seg.amount or 0) > 0 then
+                        copied[#copied + 1] = {
+                            amount = seg.amount,
+                            endTime = seg.endTime or 0,
+                            isMine = seg.isMine and true or false,
+                        }
+                    end
+                end
+                for i = 1, #copied do
+                    healSegmentScratch[#healSegmentScratch + 1] = copied[i]
+                end
+            end
+        end
+    end
+
+    -- LibHealPredict can return an empty pooled list even while the native
+    -- incoming-heal API still sees a cast. Keep Cell's original prediction path.
+    if #healSegmentScratch == 0 then
+        AddNativeHealPredictionSegments(unit)
+    else
+        local nativeMine = UnitGetIncomingHeals(unit, "player") or 0
+        local nativeTotal = UnitGetIncomingHeals(unit) or 0
+        if nativeMine > 0 or nativeTotal > 0 then
+            local sawMine, libTotal = false, 0
+            for i = 1, #healSegmentScratch do
+                libTotal = libTotal + (healSegmentScratch[i].amount or 0)
+                if healSegmentScratch[i].isMine then
+                    sawMine = true
+                end
+            end
+            if not sawMine and (nativeMine > 0 or nativeTotal > 0) then
+                if nativeTotal > 0 and (nativeTotal - nativeMine) <= 0 then
+                    for i = 1, #healSegmentScratch do
+                        healSegmentScratch[i].isMine = true
+                    end
+                elseif nativeMine > 0 and libTotal + 1 < nativeTotal then
+                    healSegmentScratch[#healSegmentScratch + 1] = {amount = nativeMine, endTime = GetTime(), isMine = true}
+                end
+            end
+        end
+    end
+
+    table.sort(healSegmentScratch, function(a, b)
+        if a.endTime == b.endTime then
+            return (a.isMine and 1 or 0) < (b.isMine and 1 or 0)
+        end
+        return a.endTime < b.endTime
+    end)
+
+    return healSegmentScratch
+end
+
 local function UnitButton_UpdateHealPrediction(self)
+    if predictionEnabled == nil and CellDB and CellDB["appearance"] then
+        predictionEnabled = CellDB["appearance"]["healPrediction"][1]
+    end
     if not predictionEnabled then
-        self.widgets.incomingHeal:Hide()
+        HideHealPredictionSegments(self)
         return
     end
 
     local unit = self.states.displayedUnit
     if not unit then return end
 
-    local value = 0
-
-    if CELL_USE_LIBHEALCOMM and HealComm then
-        --! NOTE: use LibHealComm
-        if self.__displayedGuid then
-            local modifier = HealComm:GetHealModifier(self.__displayedGuid) or 1
-            value = (HealComm:GetHealAmount(self.__displayedGuid, HealComm.CASTED_HEALS) or 0) * modifier
-            -- local hot = select(3, HealComm:GetNextHealAmount(self.__displayedGuid, HealComm.HOT_HEALS)) or 0
-            -- NOTE: hots within 3 seconds
-            local hot = (HealComm:GetHealAmount(self.__displayedGuid, HealComm.OVERTIME_AND_BOMB_HEALS, GetTime()+3) or 0) * modifier
-            value = value + hot
-        end
-    else
-        value = UnitGetIncomingHeals(unit) or 0
-    end
-
-    if value == 0 then
-        self.widgets.incomingHeal:Hide()
+    if self.isPreview then
         return
     end
 
-    UnitButton_UpdateHealthStates(self)
+    local segments = CollectHealPredictionSegments(unit, self.__displayedGuid or UnitGUID(unit))
+    if #segments == 0 then
+        HideHealPredictionSegments(self)
+        return
+    end
 
-    self.widgets.incomingHeal:SetValue(value / self.states.healthMax)
+    DrawHealPredictionSegments(self, segments)
 end
 
 UnitButton_UpdateAuras = function(self)
@@ -2141,37 +2320,35 @@ UnitButton_UpdateHealthColor = function(self)
     self.widgets.healthBar:SetStatusBarColor(barR, barG, barB, barA)
     self.widgets.healthBarLoss:SetVertexColor(lossR, lossG, lossB, lossA)
 
-    if Cell.loaded and CellDB["appearance"]["healPrediction"][2] then
-        self.widgets.incomingHeal:SetVertexColor(CellDB["appearance"]["healPrediction"][3][1], CellDB["appearance"]["healPrediction"][3][2], CellDB["appearance"]["healPrediction"][3][3], CellDB["appearance"]["healPrediction"][3][4])
-    else
-        self.widgets.incomingHeal:SetVertexColor(barR, barG, barB, 0.4)
+    if predictionEnabled then
+        UnitButton_UpdateHealPrediction(self)
     end
 end
 
 -------------------------------------------------
--- LibHealComm
+-- LibHealPredict
 -------------------------------------------------
-if CELL_USE_LIBHEALCOMM then
-    HealComm = LibStub("LibHealComm-4.0", true)
+if HealPredict then
+    HealPredict:SetTrackHots(false)
+    HealPredict:SetTrackAoE(true)
 
-    if HealComm then
-        Cell.HealComm = {}
-        local function HealComm_UpdateHealPrediction(_, event, casterGUID, spellID, healType, endTime, ...)
-            -- print(event, casterGUID, spellID, healType, endTime, ...)
-            -- update incomingHeal
-            for i = 1, select("#", ...) do
-                F.HandleUnitButton("guid", select(i, ...), UnitButton_UpdateHealPrediction)
+    Cell.HealPredict = {}
+    local function HealPredict_Refresh(_, event, guid)
+        if guid then
+            if not F.HandleUnitButton("guid", guid, UnitButton_UpdateHealPrediction) then
+                F.IterateAllUnitButtons(function(b)
+                    if b.__displayedGuid == guid then
+                        UnitButton_UpdateHealPrediction(b)
+                    end
+                end, true)
             end
+        else
+            F.IterateAllUnitButtons(UnitButton_UpdateHealPrediction, true)
         end
-        Cell.HealComm.HealComm_UpdateHealPrediction = HealComm_UpdateHealPrediction
-
-        HealComm.RegisterCallback(Cell.HealComm, "HealComm_HealStarted", "HealComm_UpdateHealPrediction")
-        HealComm.RegisterCallback(Cell.HealComm, "HealComm_HealUpdated", "HealComm_UpdateHealPrediction")
-        HealComm.RegisterCallback(Cell.HealComm, "HealComm_HealStopped", "HealComm_UpdateHealPrediction")
-        HealComm.RegisterCallback(Cell.HealComm, "HealComm_HealDelayed", "HealComm_UpdateHealPrediction")
-        HealComm.RegisterCallback(Cell.HealComm, "HealComm_ModifierChanged", "HealComm_UpdateHealPrediction")
-        HealComm.RegisterCallback(Cell.HealComm, "HealComm_GUIDDisappeared", "HealComm_UpdateHealPrediction")
     end
+    Cell.HealPredict.HealPredict_Refresh = HealPredict_Refresh
+    HealPredict.RegisterCallback(Cell.HealPredict, "HealPredict_SegmentsChanged", "HealPredict_Refresh")
+    HealPredict.RegisterCallback(Cell.HealPredict, "HealPredict_RosterChanged", "HealPredict_Refresh")
 end
 
 -------------------------------------------------
@@ -2385,9 +2562,7 @@ local function UnitButton_OnEvent(self, event, unit)
             -- UnitButton_UpdateStatusText(self)
 
         elseif event == "UNIT_HEAL_PREDICTION" then
-            if not CELL_USE_LIBHEALCOMM then
-                UnitButton_UpdateHealPrediction(self)
-            end
+            UnitButton_UpdateHealPrediction(self)
 
         elseif event == "UNIT_MAXPOWER" then
             UnitButton_UpdatePowerStates(self)
@@ -2676,6 +2851,9 @@ end
 
 function B.UpdateShields(button)
     predictionEnabled = CellDB["appearance"]["healPrediction"][1]
+    if type(CellDB["appearance"]["healPrediction"][4]) ~= "table" then
+        CellDB["appearance"]["healPrediction"][4] = {0, 1, 0, 0.80}
+    end
     UnitButton_UpdateHealPrediction(button)
 end
 
@@ -2687,6 +2865,14 @@ function B.SetTexture(button, tex)
     button.widgets.powerBar:GetStatusBarTexture():SetDrawLayer("ARTWORK", -7)
     button.widgets.powerBarLoss:SetTexture(tex)
     button.widgets.incomingHeal:SetTexture(tex)
+    if button.widgets.incomingHealMine then
+        button.widgets.incomingHealMine:SetTexture(tex)
+    end
+    if button.widgets.incomingHealSegs then
+        for i = 1, #button.widgets.incomingHealSegs do
+            button.widgets.incomingHealSegs[i]:SetTexture(tex)
+        end
+    end
     button.widgets.damageFlashTex:SetTexture(tex)
 end
 
@@ -2721,15 +2907,32 @@ function B.SetOrientation(button, orientation, rotateTexture)
 
     button.indicators.healthThresholds:SetOrientation(orientation)
 
+    button._healPredictionRotated = rotateTexture and true or false
     if rotateTexture then
         F.RotateTexture(healthBarLoss, 90)
         F.RotateTexture(powerBarLoss, 90)
         F.RotateTexture(incomingHeal, 90)
+        if button.widgets.incomingHealMine then
+            F.RotateTexture(button.widgets.incomingHealMine, 90)
+        end
+        if button.widgets.incomingHealSegs then
+            for i = 1, #button.widgets.incomingHealSegs do
+                F.RotateTexture(button.widgets.incomingHealSegs[i], 90)
+            end
+        end
         F.RotateTexture(damageFlashTex, 90)
     else
         F.RotateTexture(healthBarLoss, 0)
         F.RotateTexture(powerBarLoss, 0)
         F.RotateTexture(incomingHeal, 0)
+        if button.widgets.incomingHealMine then
+            F.RotateTexture(button.widgets.incomingHealMine, 0)
+        end
+        if button.widgets.incomingHealSegs then
+            for i = 1, #button.widgets.incomingHealSegs do
+                F.RotateTexture(button.widgets.incomingHealSegs[i], 0)
+            end
+        end
         F.RotateTexture(damageFlashTex, 0)
     end
 
@@ -2773,6 +2976,28 @@ function B.SetOrientation(button, orientation, rotateTexture)
                     incomingHeal:SetWidth(lostHealthWidth)
                 end
                 incomingHeal:Show()
+            end
+        end
+
+        local incomingHealMine = button.widgets.incomingHealMine
+        if incomingHealMine then
+            P.ClearPoints(incomingHealMine)
+            P.Point(incomingHealMine, "TOPLEFT", incomingHeal, "TOPRIGHT")
+            P.Point(incomingHealMine, "BOTTOMLEFT", incomingHeal, "BOTTOMRIGHT")
+            function incomingHealMine:SetValue(incomingPercent)
+                local barWidth = healthBar:GetWidth()
+                local incomingHealWidth = incomingPercent * barWidth
+                local lostHealthWidth = barWidth * (1 - button.states.healthPercent) - incomingHeal:GetWidth()
+                if lostHealthWidth <= 0 or not incomingHeal:IsShown() then
+                    incomingHealMine:Hide()
+                else
+                    if lostHealthWidth > incomingHealWidth then
+                        incomingHealMine:SetWidth(incomingHealWidth)
+                    else
+                        incomingHealMine:SetWidth(lostHealthWidth)
+                    end
+                    incomingHealMine:Show()
+                end
             end
         end
 
@@ -2834,6 +3059,28 @@ function B.SetOrientation(button, orientation, rotateTexture)
             end
         end
 
+        local incomingHealMine = button.widgets.incomingHealMine
+        if incomingHealMine then
+            P.ClearPoints(incomingHealMine)
+            P.Point(incomingHealMine, "BOTTOMLEFT", incomingHeal, "TOPLEFT")
+            P.Point(incomingHealMine, "BOTTOMRIGHT", incomingHeal, "TOPRIGHT")
+            function incomingHealMine:SetValue(incomingPercent)
+                local barHeight = healthBar:GetHeight()
+                local incomingHealHeight = incomingPercent * barHeight
+                local lostHealthHeight = barHeight * (1 - button.states.healthPercent) - incomingHeal:GetHeight()
+                if lostHealthHeight <= 0 or not incomingHeal:IsShown() then
+                    incomingHealMine:Hide()
+                else
+                    if lostHealthHeight > incomingHealHeight then
+                        incomingHealMine:SetHeight(incomingHealHeight)
+                    else
+                        incomingHealMine:SetHeight(lostHealthHeight)
+                    end
+                    incomingHealMine:Show()
+                end
+            end
+        end
+
         -- update damageFlashTex
         P.ClearPoints(damageFlashTex)
         P.Point(damageFlashTex, "BOTTOMLEFT", healthBar:GetStatusBarTexture(), "TOPLEFT")
@@ -2846,6 +3093,10 @@ function B.SetOrientation(button, orientation, rotateTexture)
 
     -- update actions
     I.UpdateActionsOrientation(button, orientation)
+
+    if not button.isPreview then
+        UnitButton_UpdateHealPrediction(button)
+    end
 end
 
 function B.UpdateHighlightColor(button)
@@ -3006,7 +3257,13 @@ function B.UpdatePixelPerfect(button, updateIndicators)
     P.Resize(button.widgets.gapTexture)
 
     P.Repoint(button.widgets.incomingHeal)
+    if button.widgets.incomingHealMine then
+        P.Repoint(button.widgets.incomingHealMine)
+    end
     P.Repoint(button.widgets.damageFlashTex)
+    if not button.isPreview then
+        UnitButton_UpdateHealPrediction(button)
+    end
 
     B.UpdateHighlightSize(button)
     B.UpdateBackdrop(button)
@@ -3116,6 +3373,14 @@ function CellUnitButton_OnLoad(button)
     incomingHeal:SetTexture(Cell.vars.texture)
     incomingHeal:Hide()
     incomingHeal.SetValue = DumbFunc
+
+    local incomingHealMine = healthBar:CreateTexture(name.."IncomingHealBarMine", "ARTWORK", nil, -6)
+    button.widgets.incomingHealMine = incomingHealMine
+    incomingHealMine:SetTexture(Cell.vars.texture)
+    incomingHealMine:Hide()
+    incomingHealMine.SetValue = DumbFunc
+
+    button.widgets.incomingHealSegs = {incomingHeal}
 
     --* indicatorFrame
     local indicatorFrame = CreateFrame("Frame", name.."IndicatorFrame", button)
