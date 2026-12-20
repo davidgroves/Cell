@@ -14,7 +14,7 @@ here without the same discipline; a wrong assumption here breaks every consumer 
 This library does not touch AceDB, does not create any UI, and does not know what a frame is.
 Consumers own their own toggles (see SetTrackHots/SetPreciseHotTracking below) and decide for
 themselves what to draw and how.
-]] local MAJOR, MINOR = "LibHealPredict-1.1", 3
+]] local MAJOR, MINOR = "LibHealPredict-1.1", 4
 local LibHealPredict = LibStub:NewLibrary(MAJOR, MINOR)
 if not LibHealPredict then
     return
@@ -44,6 +44,10 @@ local CombatLogGetCurrentEventInfo = CombatLogGetCurrentEventInfo
 local pairs, wipe, next = pairs, wipe, next
 
 local playerGUID = UnitGUID("player")
+
+local function RefreshPlayerGUID()
+    playerGUID = UnitGUID("player") or playerGUID
+end
 
 -- ==========================================
 -- Settings (consumer-controlled, no AceDB dependency)
@@ -1100,7 +1104,60 @@ end)
 -- ==========================================
 -- Segment building
 -- ==========================================
+-- Expired-cast cleanup used to fire HealPredict_SegmentsChanged from inside
+-- BuildSegmentList, before ReleaseCast. Consumers that redraw by calling
+-- GetSegments then re-entered this function, saw the same expired cast, and
+-- overflowed the stack. Release first, then notify on the next frame.
+local buildingSegments = false
+local expiredDirectGUIDs = {}
+local expiredAoESubgroups = {}
+local expiredNonRaid = false
+local expiredFlushScheduled = false
+
+local function FlushExpiredCastRefreshes()
+    expiredFlushScheduled = false
+
+    local directs = expiredDirectGUIDs
+    expiredDirectGUIDs = {}
+    local aoes = expiredAoESubgroups
+    expiredAoESubgroups = {}
+    local nonRaid = expiredNonRaid
+    expiredNonRaid = false
+
+    for i = 1, #directs do
+        LibHealPredict.callbacks:Fire("HealPredict_SegmentsChanged", directs[i])
+    end
+    for i = 1, #aoes do
+        RefreshAoESubgroup(aoes[i])
+    end
+    if nonRaid then
+        RefreshNonRaidGroup()
+    end
+end
+
+local function QueueExpiredCastRefresh(isAoE, destGUID, subgroup)
+    if isAoE then
+        if IsInRaid() then
+            expiredAoESubgroups[#expiredAoESubgroups + 1] = subgroup
+        else
+            expiredNonRaid = true
+        end
+    elseif destGUID then
+        expiredDirectGUIDs[#expiredDirectGUIDs + 1] = destGUID
+    end
+
+    if not expiredFlushScheduled then
+        expiredFlushScheduled = true
+        C_Timer.After(0, FlushExpiredCastRefreshes)
+    end
+end
+
 local function BuildSegmentList(destGUID, destUnit)
+    if buildingSegments then
+        return activeSegments
+    end
+    buildingSegments = true
+
     for i = 1, #activeSegments do
         segmentPool[activeSegments[i]] = true
     end
@@ -1111,16 +1168,11 @@ local function BuildSegmentList(destGUID, destUnit)
 
     for casterGUID, cast in pairs(activeCasts) do
         if now > (cast.endTime + 0.5) then
-            if cast.isAoE then
-                if IsInRaid() then
-                    RefreshAoESubgroup(cast.subgroup)
-                else
-                    RefreshNonRaidGroup()
-                end
-            elseif cast.destGUID then
-                LibHealPredict.callbacks:Fire("HealPredict_SegmentsChanged", cast.destGUID)
-            end
+            local isAoE = cast.isAoE
+            local expiredDestGUID = cast.destGUID
+            local subgroup = cast.subgroup
             ReleaseCast(casterGUID)
+            QueueExpiredCastRefresh(isAoE, expiredDestGUID, subgroup)
         end
     end
 
@@ -1297,6 +1349,7 @@ local function BuildSegmentList(destGUID, destUnit)
 
     cachedTotalHeals[destGUID] = calculatedTotalHeals
 
+    buildingSegments = false
     return activeSegments
 end
 
@@ -1323,13 +1376,18 @@ end
 -- ==========================================
 -- Init
 -- ==========================================
-if IsLoggedIn() then
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self, event)
+    RefreshPlayerGUID()
+    if event == "PLAYER_LOGIN" then
+        self:UnregisterEvent("PLAYER_LOGIN")
+    end
     RebuildRoster()
-else
-    local initFrame = CreateFrame("Frame")
-    initFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
-    initFrame:SetScript("OnEvent", function(self)
-        self:UnregisterEvent("PLAYER_ENTERING_WORLD")
-        RebuildRoster()
-    end)
+end)
+
+if IsLoggedIn() then
+    RefreshPlayerGUID()
+    RebuildRoster()
 end
