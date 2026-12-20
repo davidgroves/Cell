@@ -3488,6 +3488,18 @@ function F.Revise()
         end
     end
 
+    -- two-color ordered heal prediction (Classic Era / TBC)
+    if Cell.isVanilla or Cell.isTBC then
+        local hp = CellDB["appearance"] and CellDB["appearance"]["healPrediction"]
+        if type(hp) == "table" and type(hp[4]) ~= "table" then
+            hp[4] = {0, 1, 0, 0.80}
+            if not hp[2] then
+                hp[3] = {0.20, 0.45, 0.20, 0.55}
+            end
+            hp[2] = true
+        end
+    end
+
     CellDB["revise"] = Cell.version
     if CellCharacterDB then
         CellCharacterDB["revise"] = Cell.version

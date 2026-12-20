@@ -1,0 +1,7 @@
+## Interface: 11509, 20506
+## Title: Lib: LibHealPredict
+## Notes: A robust backend tracking library designed to replace legacy, communication-reliant heal predictors like LibHealComm
+## Author: GrumpyPlayers (also known as <SG>Soul)
+## Version: 1.1.3
+
+LibHealPredict-1.1.lua

@@ -38,6 +38,11 @@ Cell.defaults.appearance = {
     ["overshieldReverseFill"] = false,
 }
 
+if Cell.isVanilla or Cell.isTBC then
+    -- [3] others' heals (dull green), [4] my heals (bright green)
+    Cell.defaults.appearance["healPrediction"] = {true, true, {0.20, 0.45, 0.20, 0.55}, {0, 1, 0, 0.80}}
+end
+
 local buttonStyleIndices = {
     "texture",
     "barColor",

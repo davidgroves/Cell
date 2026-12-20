@@ -14,6 +14,7 @@
 Locales\LoadLocales.xml
 
 Libs\LoadLibs_Classic.xml
+Libs\LibHealPredict-1.1\LibHealPredict-1.1.lua
 
 Core_Vanilla.lua
 Utils.lua
